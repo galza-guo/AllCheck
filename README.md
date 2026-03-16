@@ -1,17 +1,48 @@
-# checklist
+# CheckList
 
-A new Flutter project.
+CheckList is a local-first Flutter app for reusable, verdict-oriented checklists.
+It is designed for repeated personal or work routines where the goal is not just
+to finish tasks, but to leave with confidence:
 
-## Getting Started
+- `Not ready to leave home`
+- `Ready to leave home`
+- `Not ready to send email`
+- `Ready to send email`
 
-This project is a starting point for a Flutter application.
+## Current V1 Shape
 
-A few resources to get you started if this is your first Flutter project:
+- Reusable checklist library
+- Persistent run state
+- Progress and readiness verdicts
+- `Start over` to clear the current run
+- Create, edit, duplicate, and delete checklist templates
+- Local-first storage with starter checklists
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Project Layout
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+The repo is intentionally flat:
+
+- [`lib/main.dart`](lib/main.dart): app entry point
+- [`lib/src/app.dart`](lib/src/app.dart): app shell and theme
+- [`lib/src/state/app_state.dart`](lib/src/state/app_state.dart): checklist state and actions
+- [`lib/src/data`](lib/src/data): persistence and starter data
+- [`lib/src/screens`](lib/src/screens): library, run, and edit screens
+- [`test`](test): model, state, and widget coverage
+
+## Local Development
+
+The Flutter SDK is installed at `~/.local/share/flutter` on this machine. Use the
+repo-local wrapper so you do not need a global PATH change:
+
+```bash
+./flutterw pub get
+./flutterw test
+./flutterw analyze
+./flutterw run -d macos
+```
+
+## Notes
+
+- The current setup is verified for macOS development.
+- Flutter doctor still reports missing Android command-line tools and Android
+  license acceptance on this machine, so Android builds are not fully ready yet.
