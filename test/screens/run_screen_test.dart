@@ -97,16 +97,18 @@ void main() {
       ),
     );
 
+    expect(find.byIcon(Icons.restart_alt), findsOneWidget);
+
     await tester.tap(find.byIcon(Icons.more_horiz));
     await tester.pumpAndSettle();
 
     expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Duplicate'), findsOneWidget);
-    expect(find.text('Start over'), findsOneWidget);
-    expect(find.text('Delete'), findsOneWidget);
+    expect(find.text('Start over'), findsNothing);
+    expect(find.text('Delete'), findsNothing);
   });
 
-  testWidgets('shows a bottom-line verdict and can start over from the menu', (tester) async {
+  testWidgets('shows a bottom-line verdict and can start over from the toolbar', (tester) async {
     final checklist = Checklist(
       id: 'send-email',
       title: 'Send Email',
@@ -148,9 +150,7 @@ void main() {
     expect(find.text('Done for now'), findsNothing);
     expect(find.text('Start over'), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.more_horiz));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Start over'));
+    await tester.tap(find.byIcon(Icons.restart_alt));
     await tester.pumpAndSettle();
 
     final notReadyVerdict = tester.widget<Text>(

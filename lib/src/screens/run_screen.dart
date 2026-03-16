@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import 'edit_screen.dart';
 
-enum _RunMenuAction { edit, duplicate, startOver, delete }
+enum _RunMenuAction { edit, duplicate }
 
 class RunScreen extends StatelessWidget {
   const RunScreen({
@@ -28,16 +28,24 @@ class RunScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(checklist.title),
         actions: [
+          IconButton(
+            tooltip: 'Start over',
+            onPressed: () => state.startOver(checklist.id),
+            icon: const Icon(Icons.restart_alt),
+          ),
           PopupMenuButton<_RunMenuAction>(
             icon: const Icon(Icons.more_horiz),
             onSelected: (action) async {
               switch (action) {
                 case _RunMenuAction.edit:
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                  final result = await Navigator.of(context).push<EditScreenResult>(
+                    MaterialPageRoute<EditScreenResult>(
                       builder: (_) => EditScreen(checklistId: checklist.id),
                     ),
                   );
+                  if (result == EditScreenResult.deleted && context.mounted) {
+                    Navigator.of(context).pop();
+                  }
                 case _RunMenuAction.duplicate:
                   await state.duplicateChecklist(checklist.id);
                   if (!context.mounted) {
@@ -48,14 +56,6 @@ class RunScreen extends StatelessWidget {
                       content: Text('Checklist duplicated'),
                     ),
                   );
-                case _RunMenuAction.startOver:
-                  await state.startOver(checklist.id);
-                case _RunMenuAction.delete:
-                  await state.deleteChecklist(checklist.id);
-                  if (!context.mounted) {
-                    return;
-                  }
-                  Navigator.of(context).pop();
               }
             },
             itemBuilder: (context) => const [
@@ -66,14 +66,6 @@ class RunScreen extends StatelessWidget {
               PopupMenuItem(
                 value: _RunMenuAction.duplicate,
                 child: Text('Duplicate'),
-              ),
-              PopupMenuItem(
-                value: _RunMenuAction.startOver,
-                child: Text('Start over'),
-              ),
-              PopupMenuItem(
-                value: _RunMenuAction.delete,
-                child: Text('Delete'),
               ),
             ],
           ),

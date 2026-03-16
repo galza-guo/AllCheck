@@ -1,11 +1,14 @@
 import 'package:checklist/src/app_scope.dart';
+import 'package:checklist/src/models/checklist.dart';
+import 'package:checklist/src/models/checklist_item.dart';
+import 'package:checklist/src/models/checklist_run.dart';
 import 'package:checklist/src/screens/edit_screen.dart';
 import 'package:checklist/src/state/app_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('creates a checklist from the edit form', (tester) async {
+  testWidgets('creates a checklist from the compact edit form', (tester) async {
     final state = AppState.initialForTesting([]);
 
     await tester.pumpWidget(
@@ -16,6 +19,12 @@ void main() {
         ),
       ),
     );
+
+    expect(find.text('Title'), findsOneWidget);
+    expect(find.text('Action'), findsOneWidget);
+    expect(find.text('Add'), findsOneWidget);
+    expect(find.text('Save'), findsOneWidget);
+    expect(find.text('Delete checklist'), findsNothing);
 
     await tester.enterText(
       find.byKey(EditScreen.titleFieldKey),
@@ -29,7 +38,7 @@ void main() {
       find.byKey(const ValueKey<String>('item-field-0')),
       'Lock the doors',
     );
-    await tester.tap(find.text('Save checklist'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
     expect(state.checklists, hasLength(1));
@@ -37,5 +46,86 @@ void main() {
     expect(state.checklists.single.actionLabel, 'go to sleep');
     expect(state.checklists.single.items.single.label, 'Lock the doors');
     expect(state.checklists.single.run.checkedItemIds, isEmpty);
+  });
+
+  testWidgets('deletes a checklist from the edit screen after confirmation', (
+    tester,
+  ) async {
+    final checklist = Checklist(
+      id: 'send-email',
+      title: 'Send Email',
+      actionLabel: 'send email',
+      items: const [
+        ChecklistItem(id: 'recipient', label: 'Recipient'),
+      ],
+      run: ChecklistRun(
+        checkedItemIds: const <String>{},
+        updatedAt: DateTime(2026, 3, 16),
+      ),
+    );
+    final state = AppState.initialForTesting([checklist]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppScope(
+          notifier: state,
+          child: const EditScreen(checklistId: 'send-email'),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Delete checklist'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Delete checklist?'), findsOneWidget);
+    expect(find.text('This cannot be undone.'), findsOneWidget);
+
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(state.checklists, isEmpty);
+  });
+
+  testWidgets('reorders items before saving', (tester) async {
+    final checklist = Checklist(
+      id: 'leave-home',
+      title: 'Leave Home',
+      actionLabel: 'leave home',
+      items: const [
+        ChecklistItem(id: 'first', label: 'Keys'),
+        ChecklistItem(id: 'second', label: 'Wallet'),
+      ],
+      run: ChecklistRun(
+        checkedItemIds: const <String>{},
+        updatedAt: DateTime(2026, 3, 16),
+      ),
+    );
+    final state = AppState.initialForTesting([checklist]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppScope(
+          notifier: state,
+          child: const EditScreen(checklistId: 'leave-home'),
+        ),
+      ),
+    );
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey<String>('item-drag-second'))),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    await gesture.moveBy(const Offset(0, -220));
+    await tester.pump(const Duration(milliseconds: 300));
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(
+      state.checklists.single.items.map((item) => item.label).toList(),
+      ['Wallet', 'Keys'],
+    );
   });
 }
