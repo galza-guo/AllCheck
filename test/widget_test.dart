@@ -27,7 +27,7 @@ void main() {
       ),
     );
 
-    expect(find.text('CheckList'), findsOneWidget);
+    expect(find.text('AllCheck'), findsOneWidget);
     expect(find.text('Leave Home'), findsOneWidget);
     expect(find.byIcon(Icons.add), findsOneWidget);
     expect(find.text('New checklist'), findsNothing);

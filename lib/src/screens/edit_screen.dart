@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
+import '../l10n.dart';
 
 enum EditScreenResult { deleted }
 
@@ -29,6 +31,8 @@ class _EditableItem {
   final TextEditingController controller;
 }
 
+enum _PendingExitAction { save, discard, cancel }
+
 class _EditScreenState extends State<EditScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
@@ -37,7 +41,11 @@ class _EditScreenState extends State<EditScreen> {
 
   bool _didLoad = false;
   bool _showItemError = false;
+  bool _allowPop = false;
   int _itemCounter = 0;
+  late String _initialTitle;
+  late String _initialAction;
+  late List<String> _initialItems;
 
   @override
   void didChangeDependencies() {
@@ -64,6 +72,8 @@ class _EditScreenState extends State<EditScreen> {
     if (_items.isEmpty) {
       _items.add(_newItem());
     }
+
+    _captureInitialSnapshot();
   }
 
   @override
@@ -81,114 +91,120 @@ class _EditScreenState extends State<EditScreen> {
     final isEditing = widget.checklistId != null;
     final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(isEditing ? 'Edit checklist' : 'New checklist'),
-      ),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ReorderableListView.builder(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-            buildDefaultDragHandles: false,
-            header: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _CompactFieldRow(
-                  label: 'Title',
-                  child: TextFormField(
-                    key: EditScreen.titleFieldKey,
-                    controller: _titleController,
-                    decoration: const InputDecoration(
-                      hintText: 'Send Email',
+    return PopScope<EditScreenResult>(
+      canPop: _allowPop || !_hasUnsavedChanges,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) {
+          return;
+        }
+        await _confirmExit();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            isEditing ? context.l10n.editChecklist : context.l10n.newChecklist,
+          ),
+        ),
+        body: SafeArea(
+          child: Form(
+            key: _formKey,
+            child: ReorderableListView.builder(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              buildDefaultDragHandles: false,
+              header: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _CompactFieldRow(
+                    label: context.l10n.titleLabel,
+                    child: TextFormField(
+                      key: EditScreen.titleFieldKey,
+                      controller: _titleController,
+                      decoration: InputDecoration(
+                        hintText: context.l10n.titlePlaceholder,
+                      ),
+                      validator: _requiredField,
+                      onChanged: (_) => setState(() {}),
                     ),
-                    validator: _requiredField,
                   ),
-                ),
-                const SizedBox(height: 16),
-                _CompactFieldRow(
-                  label: 'Action',
-                  child: TextFormField(
-                    key: EditScreen.actionFieldKey,
-                    controller: _actionController,
-                    decoration: const InputDecoration(
-                      hintText: 'send email',
+                  const SizedBox(height: 16),
+                  _CompactFieldRow(
+                    label: context.l10n.actionLabel,
+                    child: TextFormField(
+                      key: EditScreen.actionFieldKey,
+                      controller: _actionController,
+                      decoration: InputDecoration(
+                        hintText: context.l10n.actionPlaceholder,
+                      ),
+                      validator: _requiredField,
+                      onChanged: (_) => setState(() {}),
                     ),
-                    validator: _requiredField,
                   ),
-                ),
-                const SizedBox(height: 28),
-                Text(
-                  'Items',
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: 12),
-              ],
-            ),
-            footer: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_showItemError)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4, bottom: 12),
-                    child: Text(
-                      'Add at least one item.',
-                      style: TextStyle(
-                        color: theme.colorScheme.error,
+                  const SizedBox(height: 28),
+                  Text(
+                    context.l10n.itemsHeading,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ),
+              footer: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_showItemError)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4, bottom: 12),
+                      child: Text(
+                        context.l10n.addAtLeastOneItem,
+                        style: TextStyle(
+                          color: theme.colorScheme.error,
+                        ),
                       ),
                     ),
-                  ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: _addItem,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add'),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: _save,
-                  child: const Text('Save'),
-                ),
-                if (isEditing) ...[
-                  const SizedBox(height: 20),
-                  FilledButton.tonal(
-                    onPressed: _deleteChecklist,
-                    style: FilledButton.styleFrom(
-                      foregroundColor: theme.colorScheme.error,
-                      backgroundColor:
-                          theme.colorScheme.errorContainer.withValues(alpha: 0.4),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: _addItem,
+                      icon: const Icon(Icons.add),
+                      label: Text(context.l10n.add),
                     ),
-                    child: const Text('Delete checklist'),
                   ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: _save,
+                    child: Text(context.l10n.save),
+                  ),
+                  if (isEditing) ...[
+                    const SizedBox(height: 20),
+                    FilledButton.tonal(
+                      onPressed: _deleteChecklist,
+                      style: FilledButton.styleFrom(
+                        foregroundColor: theme.colorScheme.error,
+                        backgroundColor:
+                            theme.colorScheme.errorContainer.withValues(alpha: 0.4),
+                      ),
+                      child: Text(context.l10n.delete),
+                    ),
+                  ],
                 ],
-              ],
+              ),
+              itemCount: _items.length,
+              itemBuilder: (context, index) {
+                final item = _items[index];
+                return Padding(
+                  key: ValueKey<String>(item.id),
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _ItemEditorRow(
+                    index: index,
+                    item: item,
+                    onChanged: () => setState(() {}),
+                    onRemove: _items.length == 1
+                        ? null
+                        : () => _removeItem(index),
+                  ),
+                );
+              },
+              onReorder: _reorderItems,
             ),
-            itemCount: _items.length,
-            itemBuilder: (context, index) {
-              final item = _items[index];
-              return Padding(
-                key: ValueKey<String>(item.id),
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _ItemEditorRow(
-                  index: index,
-                  item: item,
-                  canRemove: _items.length > 1,
-                  onChanged: () {
-                    if (_showItemError) {
-                      setState(() {
-                        _showItemError = false;
-                      });
-                    }
-                  },
-                  onRemove: _items.length == 1
-                      ? null
-                      : () => _removeItem(index),
-                ),
-              );
-            },
-            onReorder: _reorderItems,
           ),
         ),
       ),
@@ -233,7 +249,7 @@ class _EditScreenState extends State<EditScreen> {
     });
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool shouldPop = false}) async {
     final hasItem = _items.any(
       (item) => item.controller.text.trim().isNotEmpty,
     );
@@ -271,6 +287,10 @@ class _EditScreenState extends State<EditScreen> {
       return;
     }
 
+    _captureInitialSnapshot();
+    if (shouldPop) {
+      _allowPop = true;
+    }
     Navigator.of(context).pop();
   }
 
@@ -279,21 +299,21 @@ class _EditScreenState extends State<EditScreen> {
     final navigator = Navigator.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Delete checklist?'),
-          content: const Text('This cannot be undone.'),
+          title: Text(context.l10n.deleteChecklistQuestion),
+          content: Text(context.l10n.cannotUndo),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(context.l10n.cancel),
             ),
             TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
               style: TextButton.styleFrom(
                 foregroundColor: Theme.of(context).colorScheme.error,
               ),
-              child: const Text('Delete'),
+              child: Text(context.l10n.delete),
             ),
           ],
         );
@@ -309,7 +329,76 @@ class _EditScreenState extends State<EditScreen> {
       return;
     }
 
+    _allowPop = true;
     navigator.pop(EditScreenResult.deleted);
+  }
+
+  Future<void> _confirmExit() async {
+    if (!_hasUnsavedChanges) {
+      _allowPop = true;
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+      return;
+    }
+
+    final action = await showDialog<_PendingExitAction>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(context.l10n.saveChangesQuestion),
+          content: Text(context.l10n.unsavedChangesBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext)
+                  .pop(_PendingExitAction.cancel),
+              child: Text(context.l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext)
+                  .pop(_PendingExitAction.discard),
+              child: Text(context.l10n.discard),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext)
+                  .pop(_PendingExitAction.save),
+              child: Text(context.l10n.save),
+            ),
+          ],
+        );
+      },
+    );
+
+    switch (action) {
+      case _PendingExitAction.save:
+        await _save(shouldPop: true);
+        return;
+      case _PendingExitAction.discard:
+        _allowPop = true;
+        if (mounted) {
+          Navigator.of(context).pop();
+        }
+        return;
+      case _PendingExitAction.cancel:
+      case null:
+        return;
+    }
+  }
+
+  bool get _hasUnsavedChanges {
+    return _titleController.text != _initialTitle ||
+        _actionController.text != _initialAction ||
+        !listEquals(_currentItemValues, _initialItems);
+  }
+
+  List<String> get _currentItemValues {
+    return _items.map((item) => item.controller.text).toList();
+  }
+
+  void _captureInitialSnapshot() {
+    _initialTitle = _titleController.text;
+    _initialAction = _actionController.text;
+    _initialItems = _currentItemValues;
   }
 }
 
@@ -347,14 +436,12 @@ class _ItemEditorRow extends StatelessWidget {
   const _ItemEditorRow({
     required this.index,
     required this.item,
-    required this.canRemove,
     required this.onChanged,
     required this.onRemove,
   });
 
   final int index;
   final _EditableItem item;
-  final bool canRemove;
   final VoidCallback onChanged;
   final VoidCallback? onRemove;
 
@@ -378,8 +465,8 @@ class _ItemEditorRow extends StatelessWidget {
           child: TextFormField(
             key: ValueKey<String>('item-field-$index'),
             controller: item.controller,
-            decoration: const InputDecoration(
-              hintText: 'Check item',
+            decoration: InputDecoration(
+              hintText: context.l10n.itemPlaceholder,
             ),
             onChanged: (_) => onChanged(),
           ),
@@ -388,13 +475,16 @@ class _ItemEditorRow extends StatelessWidget {
         ReorderableDragStartListener(
           key: ValueKey<String>('item-drag-${item.id}'),
           index: index,
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            child: Icon(Icons.drag_handle),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            child: Tooltip(
+              message: context.l10n.reorderItemTooltip,
+              child: const Icon(Icons.drag_handle),
+            ),
           ),
         ),
         IconButton(
-          tooltip: 'Remove item',
+          tooltip: context.l10n.removeItemTooltip,
           onPressed: onRemove,
           icon: const Icon(Icons.close),
         ),

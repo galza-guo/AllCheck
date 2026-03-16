@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_scope.dart';
+import 'l10n.dart';
+import '../l10n/app_localizations.dart';
 import 'screens/library_screen.dart';
 import 'state/app_state.dart';
 
@@ -8,9 +11,11 @@ class ChecklistApp extends StatelessWidget {
   const ChecklistApp({
     super.key,
     required this.appState,
+    this.home,
   });
 
   final AppState appState;
+  final Widget? home;
 
   @override
   Widget build(BuildContext context) {
@@ -20,8 +25,15 @@ class ChecklistApp extends StatelessWidget {
     return AppScope(
       notifier: appState,
       child: MaterialApp(
-        title: 'CheckList',
+        onGenerateTitle: (context) => context.l10n.appName,
         debugShowCheckedModeBanner: false,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: ThemeData(
           useMaterial3: true,
           colorScheme: ColorScheme.fromSeed(
@@ -50,7 +62,7 @@ class ChecklistApp extends StatelessWidget {
             ),
           ),
         ),
-        home: const LibraryScreen(),
+        home: home ?? const LibraryScreen(),
       ),
     );
   }

@@ -1,11 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../app_scope.dart';
+import '../l10n.dart';
+import '../models/checklist.dart';
 import 'edit_screen.dart';
 
-enum _RunMenuAction { edit, duplicate }
+enum _RunMenuAction { edit, startOver, share }
 
 class RunScreen extends StatelessWidget {
   const RunScreen({
@@ -28,11 +31,6 @@ class RunScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(checklist.title),
         actions: [
-          IconButton(
-            tooltip: 'Start over',
-            onPressed: () => state.startOver(checklist.id),
-            icon: const Icon(Icons.restart_alt),
-          ),
           PopupMenuButton<_RunMenuAction>(
             icon: const Icon(Icons.more_horiz),
             onSelected: (action) async {
@@ -46,26 +44,28 @@ class RunScreen extends StatelessWidget {
                   if (result == EditScreenResult.deleted && context.mounted) {
                     Navigator.of(context).pop();
                   }
-                case _RunMenuAction.duplicate:
-                  await state.duplicateChecklist(checklist.id);
-                  if (!context.mounted) {
-                    return;
-                  }
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Checklist duplicated'),
+                case _RunMenuAction.startOver:
+                  await state.startOver(checklist.id);
+                case _RunMenuAction.share:
+                  await SharePlus.instance.share(
+                    ShareParams(
+                      text: _buildShareText(checklist),
                     ),
                   );
               }
             },
-            itemBuilder: (context) => const [
+            itemBuilder: (context) => [
               PopupMenuItem(
                 value: _RunMenuAction.edit,
-                child: Text('Edit'),
+                child: Text(context.l10n.edit),
               ),
               PopupMenuItem(
-                value: _RunMenuAction.duplicate,
-                child: Text('Duplicate'),
+                value: _RunMenuAction.startOver,
+                child: Text(context.l10n.startOver),
+              ),
+              PopupMenuItem(
+                value: _RunMenuAction.share,
+                child: Text(context.l10n.share),
               ),
             ],
           ),
@@ -97,8 +97,11 @@ class RunScreen extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
               child: _BottomLine(
-                actionLabel: checklist.actionLabel,
-                isReady: checklist.isReady,
+                verdictLabel: checklist.isReady
+                    ? context.l10n.readyTo(checklist.actionLabel)
+                    : context.l10n.notReadyTo(checklist.actionLabel),
+                emphasizedLabel:
+                    checklist.isReady ? context.l10n.ready : context.l10n.notReady,
                 progress: progress,
                 progressColor: progressColor,
                 backgroundColor: theme.colorScheme.surfaceContainerHighest,
@@ -112,6 +115,20 @@ class RunScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+String _buildShareText(Checklist checklist) {
+  final lines = <String>[
+    checklist.title,
+    '',
+  ];
+
+  for (final item in checklist.items) {
+    final checked = checklist.run.checkedItemIds.contains(item.id);
+    lines.add('${checked ? '[x]' : '[ ]'} ${item.label}');
+  }
+
+  return lines.join('\n');
 }
 
 class _ChecklistItemRow extends StatefulWidget {
@@ -329,16 +346,16 @@ class _AnimatedChecklistLabel extends StatelessWidget {
 
 class _BottomLine extends StatelessWidget {
   const _BottomLine({
-    required this.actionLabel,
-    required this.isReady,
+    required this.verdictLabel,
+    required this.emphasizedLabel,
     required this.progress,
     required this.progressColor,
     required this.backgroundColor,
     required this.textStyle,
   });
 
-  final String actionLabel;
-  final bool isReady;
+  final String verdictLabel;
+  final String emphasizedLabel;
   final double progress;
   final Color progressColor;
   final Color backgroundColor;
@@ -347,15 +364,16 @@ class _BottomLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final baseStyle = textStyle ?? Theme.of(context).textTheme.titleLarge!;
+    final trailingText = verdictLabel.replaceFirst(emphasizedLabel, '');
     final verdictSpan = TextSpan(
       style: baseStyle,
       children: [
         TextSpan(
-          text: isReady ? 'Ready' : 'Not ready',
+          text: emphasizedLabel,
           style: baseStyle.copyWith(fontStyle: FontStyle.italic),
         ),
         TextSpan(
-          text: ' to $actionLabel',
+          text: trailingText,
         ),
       ],
     );

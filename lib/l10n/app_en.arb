@@ -1,0 +1,46 @@
+{
+  "@@locale": "en",
+  "appName": "AllCheck",
+  "newChecklist": "New checklist",
+  "editChecklist": "Edit checklist",
+  "titleLabel": "Title",
+  "actionLabel": "Action",
+  "titlePlaceholder": "Send Email",
+  "actionPlaceholder": "send email",
+  "itemsHeading": "Items",
+  "itemPlaceholder": "Check item",
+  "add": "Add",
+  "save": "Save",
+  "delete": "Delete",
+  "cancel": "Cancel",
+  "duplicate": "Duplicate",
+  "startOver": "Start over",
+  "edit": "Edit",
+  "share": "Share",
+  "ready": "Ready",
+  "notReady": "Not ready",
+  "deleteChecklistQuestion": "Delete checklist?",
+  "cannotUndo": "This cannot be undone.",
+  "saveChangesQuestion": "Save changes?",
+  "unsavedChangesBody": "You have unsaved changes.",
+  "discard": "Discard",
+  "createFirstChecklist": "Create your first checklist",
+  "libraryEmptyBody": "Build a repeatable routine, run it, and leave with confidence.",
+  "addAtLeastOneItem": "Add at least one item.",
+  "checklistDuplicated": "Checklist duplicated",
+  "restartTooltip": "Start over",
+  "reorderItemTooltip": "Reorder item",
+  "removeItemTooltip": "Remove item",
+  "readyTo": "Ready to {action}",
+  "@readyTo": {
+    "placeholders": {
+      "action": {}
+    }
+  },
+  "notReadyTo": "Not ready to {action}",
+  "@notReadyTo": {
+    "placeholders": {
+      "action": {}
+    }
+  }
+}

@@ -30,12 +30,88 @@ void main() {
       ),
     );
 
-    expect(find.text('CheckList'), findsOneWidget);
+    expect(find.text('AllCheck'), findsOneWidget);
     expect(find.text('Leave Home'), findsOneWidget);
     expect(find.text('1 of 2 checked'), findsNothing);
     expect(find.text('Not ready to leave home'), findsNothing);
     expect(find.text('New checklist'), findsNothing);
     expect(find.byType(PopupMenuButton<Object?>), findsNothing);
     expect(find.byIcon(Icons.add), findsOneWidget);
+  });
+
+  testWidgets('supports swipe actions and long-press reordering in the library', (
+    tester,
+  ) async {
+    final state = AppState.initialForTesting([
+      Checklist(
+        id: 'first',
+        title: 'Leave Home',
+        actionLabel: 'leave home',
+        items: const [
+          ChecklistItem(id: 'keys', label: 'Keys'),
+        ],
+        run: ChecklistRun(
+          checkedItemIds: const <String>{},
+          updatedAt: DateTime(2026, 3, 16),
+        ),
+      ),
+      Checklist(
+        id: 'second',
+        title: 'Send Email',
+        actionLabel: 'send email',
+        items: const [
+          ChecklistItem(id: 'subject', label: 'Subject'),
+        ],
+        run: ChecklistRun(
+          checkedItemIds: const <String>{},
+          updatedAt: DateTime(2026, 3, 16),
+        ),
+      ),
+    ]);
+
+    await tester.pumpWidget(
+      ChecklistApp(
+        appState: state,
+      ),
+    );
+
+    await tester.drag(
+      find.byKey(const ValueKey<String>('library-row-first')),
+      const Offset(260, 0),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Duplicate'), findsOneWidget);
+    await tester.tap(find.text('Duplicate'));
+    await tester.pumpAndSettle();
+    expect(state.checklists, hasLength(3));
+
+    await tester.drag(
+      find.byKey(const ValueKey<String>('library-row-second')),
+      const Offset(-260, 0),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Delete'), findsOneWidget);
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete checklist?'), findsOneWidget);
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(
+      state.checklists.map((checklist) => checklist.title),
+      isNot(contains('Send Email')),
+    );
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey<String>('library-row-first'))),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await gesture.moveBy(const Offset(0, 180));
+    await tester.pump(const Duration(milliseconds: 300));
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(state.checklists.last.title, 'Leave Home');
   });
 }

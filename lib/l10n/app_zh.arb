@@ -1,0 +1,46 @@
+{
+  "@@locale": "zh",
+  "appName": "妥妥单",
+  "newChecklist": "新建清单",
+  "editChecklist": "编辑清单",
+  "titleLabel": "标题",
+  "actionLabel": "动作",
+  "titlePlaceholder": "发送邮件",
+  "actionPlaceholder": "发送邮件",
+  "itemsHeading": "项目",
+  "itemPlaceholder": "检查项目",
+  "add": "添加",
+  "save": "保存",
+  "delete": "删除",
+  "cancel": "取消",
+  "duplicate": "复制",
+  "startOver": "重置",
+  "edit": "编辑",
+  "share": "分享",
+  "ready": "可",
+  "notReady": "还不能",
+  "deleteChecklistQuestion": "删除清单？",
+  "cannotUndo": "此操作无法撤销。",
+  "saveChangesQuestion": "保存修改？",
+  "unsavedChangesBody": "你有尚未保存的修改。",
+  "discard": "放弃修改",
+  "createFirstChecklist": "创建你的第一份清单",
+  "libraryEmptyBody": "把重复动作做成清单，检查完就走，心里更有底。",
+  "addAtLeastOneItem": "至少添加一项。",
+  "checklistDuplicated": "已复制清单",
+  "restartTooltip": "重置",
+  "reorderItemTooltip": "拖动排序",
+  "removeItemTooltip": "删除项目",
+  "readyTo": "可{action}",
+  "@readyTo": {
+    "placeholders": {
+      "action": {}
+    }
+  },
+  "notReadyTo": "还不能{action}",
+  "@notReadyTo": {
+    "placeholders": {
+      "action": {}
+    }
+  }
+}

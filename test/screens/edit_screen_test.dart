@@ -1,4 +1,4 @@
-import 'package:checklist/src/app_scope.dart';
+import 'package:checklist/src/app.dart';
 import 'package:checklist/src/models/checklist.dart';
 import 'package:checklist/src/models/checklist_item.dart';
 import 'package:checklist/src/models/checklist_run.dart';
@@ -12,11 +12,9 @@ void main() {
     final state = AppState.initialForTesting([]);
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: AppScope(
-          notifier: state,
-          child: const EditScreen(),
-        ),
+      ChecklistApp(
+        appState: state,
+        home: const EditScreen(),
       ),
     );
 
@@ -66,21 +64,19 @@ void main() {
     final state = AppState.initialForTesting([checklist]);
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: AppScope(
-          notifier: state,
-          child: const EditScreen(checklistId: 'send-email'),
-        ),
+      ChecklistApp(
+        appState: state,
+        home: const EditScreen(checklistId: 'send-email'),
       ),
     );
 
-    await tester.tap(find.text('Delete checklist'));
+    await tester.tap(find.text('Delete').first);
     await tester.pumpAndSettle();
 
     expect(find.text('Delete checklist?'), findsOneWidget);
     expect(find.text('This cannot be undone.'), findsOneWidget);
 
-    await tester.tap(find.text('Delete'));
+    await tester.tap(find.text('Delete').last);
     await tester.pumpAndSettle();
 
     expect(state.checklists, isEmpty);
@@ -103,11 +99,9 @@ void main() {
     final state = AppState.initialForTesting([checklist]);
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: AppScope(
-          notifier: state,
-          child: const EditScreen(checklistId: 'leave-home'),
-        ),
+      ChecklistApp(
+        appState: state,
+        home: const EditScreen(checklistId: 'leave-home'),
       ),
     );
 
@@ -127,5 +121,58 @@ void main() {
       state.checklists.single.items.map((item) => item.label).toList(),
       ['Wallet', 'Keys'],
     );
+  });
+
+  testWidgets('prompts to save or discard when leaving with unsaved changes', (
+    tester,
+  ) async {
+    final checklist = Checklist(
+      id: 'leave-home',
+      title: 'Leave Home',
+      actionLabel: 'leave home',
+      items: const [
+        ChecklistItem(id: 'keys', label: 'Keys'),
+      ],
+      run: ChecklistRun(
+        checkedItemIds: const <String>{},
+        updatedAt: DateTime(2026, 3, 16),
+      ),
+    );
+    final state = AppState.initialForTesting([checklist]);
+
+    await tester.pumpWidget(
+      ChecklistApp(
+        appState: state,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const EditScreen(checklistId: 'leave-home'),
+                ),
+              );
+            },
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(EditScreen.titleFieldKey),
+      'Leave Later',
+    );
+    await tester.pump();
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Save changes?'), findsOneWidget);
+    expect(find.text('Discard'), findsOneWidget);
+    expect(find.text('Save'), findsWidgets);
+    expect(find.text('Cancel'), findsOneWidget);
   });
 }

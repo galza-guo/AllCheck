@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 
 import '../app_scope.dart';
+import '../l10n.dart';
 import 'edit_screen.dart';
 import 'run_screen.dart';
 
@@ -14,28 +16,113 @@ class LibraryScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('CheckList'),
+        title: Text(context.l10n.appName),
       ),
       body: SafeArea(
         child: checklists.isEmpty
             ? const _EmptyLibrary()
-            : ListView.separated(
+            : ReorderableListView.builder(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 112),
                 itemCount: checklists.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 14),
                 itemBuilder: (context, index) {
                   final checklist = checklists[index];
-                  return _ChecklistRow(
-                    title: checklist.title,
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => RunScreen(checklistId: checklist.id),
+                  return Padding(
+                    key: ValueKey<String>(checklist.id),
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: ReorderableDelayedDragStartListener(
+                      index: index,
+                      child: Slidable(
+                        key: ValueKey<String>('library-row-${checklist.id}'),
+                        startActionPane: ActionPane(
+                          motion: const DrawerMotion(),
+                          extentRatio: 0.28,
+                          children: [
+                            SlidableAction(
+                              onPressed: (_) async {
+                                await state.duplicateChecklist(checklist.id);
+                                if (!context.mounted) {
+                                  return;
+                                }
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(context.l10n.checklistDuplicated),
+                                  ),
+                                );
+                              },
+                              backgroundColor:
+                                  Theme.of(context).colorScheme.secondaryContainer,
+                              foregroundColor:
+                                  Theme.of(context).colorScheme.onSecondaryContainer,
+                              icon: Icons.copy_rounded,
+                              label: context.l10n.duplicate,
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                          ],
                         ),
-                      );
-                    },
+                        endActionPane: ActionPane(
+                          motion: const DrawerMotion(),
+                          extentRatio: 0.28,
+                          children: [
+                            SlidableAction(
+                              onPressed: (_) async {
+                                final confirmed = await showDialog<bool>(
+                                  context: context,
+                                  builder: (dialogContext) {
+                                    return AlertDialog(
+                                      title: Text(
+                                        context.l10n.deleteChecklistQuestion,
+                                      ),
+                                      content: Text(context.l10n.cannotUndo),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.of(dialogContext)
+                                              .pop(false),
+                                          child: Text(context.l10n.cancel),
+                                        ),
+                                        TextButton(
+                                          onPressed: () => Navigator.of(dialogContext)
+                                              .pop(true),
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: Theme.of(context)
+                                                .colorScheme
+                                                .error,
+                                          ),
+                                          child: Text(context.l10n.delete),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                );
+
+                                if (confirmed == true) {
+                                  await state.deleteChecklist(checklist.id);
+                                }
+                              },
+                              backgroundColor:
+                                  Theme.of(context).colorScheme.errorContainer,
+                              foregroundColor:
+                                  Theme.of(context).colorScheme.onErrorContainer,
+                              icon: Icons.delete_outline,
+                              label: context.l10n.delete,
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                          ],
+                        ),
+                        child: _ChecklistRow(
+                          title: checklist.title,
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => RunScreen(checklistId: checklist.id),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
                   );
                 },
+                onReorder: state.reorderChecklists,
               ),
       ),
       floatingActionButton: FloatingActionButton(
@@ -115,13 +202,13 @@ class _EmptyLibrary extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Create your first checklist',
+              context.l10n.createFirstChecklist,
               style: theme.textTheme.titleLarge,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
-              'Build a repeatable routine, run it, and leave with confidence.',
+              context.l10n.libraryEmptyBody,
               style: theme.textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),

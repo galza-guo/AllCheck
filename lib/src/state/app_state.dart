@@ -161,6 +161,8 @@ class AppState extends ChangeNotifier {
 
   Future<Checklist> duplicateChecklist(String checklistId) async {
     final checklist = checklistById(checklistId);
+    final sourceIndex =
+        _checklists.indexWhere((candidate) => candidate.id == checklistId);
     final duplicate = Checklist(
       id: _newId('checklist'),
       title: '${checklist.title} Copy',
@@ -174,13 +176,23 @@ class AppState extends ChangeNotifier {
       ],
       run: _freshRun(),
     );
-    _checklists.add(duplicate);
+    _checklists.insert(sourceIndex + 1, duplicate);
     await _persist();
     return duplicate;
   }
 
   Future<void> deleteChecklist(String checklistId) async {
     _checklists.removeWhere((checklist) => checklist.id == checklistId);
+    await _persist();
+  }
+
+  Future<void> reorderChecklists(int oldIndex, int newIndex) async {
+    if (newIndex > oldIndex) {
+      newIndex -= 1;
+    }
+
+    final checklist = _checklists.removeAt(oldIndex);
+    _checklists.insert(newIndex, checklist);
     await _persist();
   }
 
