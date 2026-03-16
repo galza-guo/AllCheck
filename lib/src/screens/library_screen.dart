@@ -1,12 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
-import '../models/checklist.dart';
-import '../state/app_state.dart';
 import 'edit_screen.dart';
 import 'run_screen.dart';
-
-enum _ChecklistMenuAction { edit, duplicate, delete }
 
 class LibraryScreen extends StatelessWidget {
   const LibraryScreen({super.key});
@@ -29,8 +25,8 @@ class LibraryScreen extends StatelessWidget {
                 separatorBuilder: (_, _) => const SizedBox(height: 14),
                 itemBuilder: (context, index) {
                   final checklist = checklists[index];
-                  return _ChecklistCard(
-                    checklist: checklist,
+                  return _ChecklistRow(
+                    title: checklist.title,
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -38,14 +34,11 @@ class LibraryScreen extends StatelessWidget {
                         ),
                       );
                     },
-                    onActionSelected: (action) {
-                      _handleAction(context, state, checklist, action);
-                    },
                   );
                 },
               ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
         onPressed: () {
           Navigator.of(context).push(
             MaterialPageRoute<void>(
@@ -53,125 +46,47 @@ class LibraryScreen extends StatelessWidget {
             ),
           );
         },
-        icon: const Icon(Icons.add),
-        label: const Text('New checklist'),
+        child: const Icon(Icons.add),
       ),
     );
   }
-
-  Future<void> _handleAction(
-    BuildContext context,
-    AppState state,
-    Checklist checklist,
-    _ChecklistMenuAction action,
-  ) async {
-    switch (action) {
-      case _ChecklistMenuAction.edit:
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => EditScreen(checklistId: checklist.id),
-          ),
-        );
-      case _ChecklistMenuAction.duplicate:
-        await state.duplicateChecklist(checklist.id);
-      case _ChecklistMenuAction.delete:
-        await state.deleteChecklist(checklist.id);
-    }
-  }
 }
 
-class _ChecklistCard extends StatelessWidget {
-  const _ChecklistCard({
-    required this.checklist,
+class _ChecklistRow extends StatelessWidget {
+  const _ChecklistRow({
+    required this.title,
     required this.onTap,
-    required this.onActionSelected,
   });
 
-  final Checklist checklist;
+  final String title;
   final VoidCallback onTap;
-  final ValueChanged<_ChecklistMenuAction> onActionSelected;
 
   @override
   Widget build(BuildContext context) {
-    final state = AppScope.of(context);
     final theme = Theme.of(context);
-    final progress = state.progressFor(checklist.id);
-    final progressColor =
-        checklist.isReady ? theme.colorScheme.tertiary : theme.colorScheme.primary;
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(24),
         onTap: onTap,
-        child: Card(
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: theme.colorScheme.outlineVariant,
+              ),
+            ),
+          ),
           child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            checklist.title,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            state.stateLabelFor(checklist.id),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.secondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    PopupMenuButton<_ChecklistMenuAction>(
-                      onSelected: onActionSelected,
-                      itemBuilder: (context) => const [
-                        PopupMenuItem(
-                          value: _ChecklistMenuAction.edit,
-                          child: Text('Edit'),
-                        ),
-                        PopupMenuItem(
-                          value: _ChecklistMenuAction.duplicate,
-                          child: Text('Duplicate'),
-                        ),
-                        PopupMenuItem(
-                          value: _ChecklistMenuAction.delete,
-                          child: Text('Delete'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 8,
-                    valueColor: AlwaysStoppedAnimation<Color>(progressColor),
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(state.progressLabelFor(checklist.id)),
-                const SizedBox(height: 4),
-                Text(
-                  state.verdictFor(checklist.id),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.symmetric(
+              horizontal: 4,
+              vertical: 20,
+            ),
+            child: Text(
+              title,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ),

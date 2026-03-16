@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import 'edit_screen.dart';
 
+enum _RunMenuAction { edit, duplicate, delete }
+
 class RunScreen extends StatelessWidget {
   const RunScreen({
     super.key,
@@ -24,16 +26,48 @@ class RunScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(checklist.title),
         actions: [
-          IconButton(
-            tooltip: 'Edit checklist',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => EditScreen(checklistId: checklist.id),
-                ),
-              );
+          PopupMenuButton<_RunMenuAction>(
+            icon: const Icon(Icons.more_horiz),
+            onSelected: (action) async {
+              switch (action) {
+                case _RunMenuAction.edit:
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => EditScreen(checklistId: checklist.id),
+                    ),
+                  );
+                case _RunMenuAction.duplicate:
+                  await state.duplicateChecklist(checklist.id);
+                  if (!context.mounted) {
+                    return;
+                  }
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Checklist duplicated'),
+                    ),
+                  );
+                case _RunMenuAction.delete:
+                  await state.deleteChecklist(checklist.id);
+                  if (!context.mounted) {
+                    return;
+                  }
+                  Navigator.of(context).pop();
+              }
             },
-            icon: const Icon(Icons.edit_outlined),
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: _RunMenuAction.edit,
+                child: Text('Edit'),
+              ),
+              PopupMenuItem(
+                value: _RunMenuAction.duplicate,
+                child: Text('Duplicate'),
+              ),
+              PopupMenuItem(
+                value: _RunMenuAction.delete,
+                child: Text('Delete'),
+              ),
+            ],
           ),
         ],
       ),

@@ -3,6 +3,7 @@ import 'package:checklist/src/models/checklist.dart';
 import 'package:checklist/src/models/checklist_item.dart';
 import 'package:checklist/src/models/checklist_run.dart';
 import 'package:checklist/src/state/app_state.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -28,5 +29,7 @@ void main() {
 
     expect(find.text('CheckList'), findsOneWidget);
     expect(find.text('Leave Home'), findsOneWidget);
+    expect(find.byIcon(Icons.add), findsOneWidget);
+    expect(find.text('New checklist'), findsNothing);
   });
 }

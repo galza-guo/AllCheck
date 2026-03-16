@@ -8,6 +8,38 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('shows checklist actions inside the run screen menu', (tester) async {
+    final checklist = Checklist(
+      id: 'send-email',
+      title: 'Send Email',
+      actionLabel: 'send email',
+      items: const [
+        ChecklistItem(id: 'recipient', label: 'Recipient'),
+      ],
+      run: ChecklistRun(
+        checkedItemIds: const <String>{},
+        updatedAt: DateTime(2026, 3, 16),
+      ),
+    );
+    final state = AppState.initialForTesting([checklist]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppScope(
+          notifier: state,
+          child: const RunScreen(checklistId: 'send-email'),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.more_horiz));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Duplicate'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+  });
+
   testWidgets('shows progress and can start over a run', (tester) async {
     final checklist = Checklist(
       id: 'send-email',
