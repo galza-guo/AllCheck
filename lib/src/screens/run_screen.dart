@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+
+import '../app_scope.dart';
+import 'edit_screen.dart';
+
+class RunScreen extends StatelessWidget {
+  const RunScreen({
+    super.key,
+    required this.checklistId,
+  });
+
+  final String checklistId;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final checklist = state.checklistById(checklistId);
+    final theme = Theme.of(context);
+    final progress = state.progressFor(checklistId);
+    final progressColor =
+        checklist.isReady ? theme.colorScheme.tertiary : theme.colorScheme.primary;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(checklist.title),
+        actions: [
+          IconButton(
+            tooltip: 'Edit checklist',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => EditScreen(checklistId: checklist.id),
+                ),
+              );
+            },
+            icon: const Icon(Icons.edit_outlined),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 10,
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(progressColor),
+                        backgroundColor:
+                            theme.colorScheme.surfaceContainerHighest,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      state.progressLabelFor(checklistId),
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      state.verdictFor(checklistId),
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextButton.icon(
+                      onPressed: () => state.startOver(checklistId),
+                      icon: const Icon(Icons.restart_alt),
+                      label: const Text('Start over'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            for (final item in checklist.items) ...[
+              Card(
+                child: CheckboxListTile(
+                  value: state.isItemChecked(checklistId, item.id),
+                  onChanged: (_) => state.toggleItem(checklistId, item.id),
+                  title: Text(item.label),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

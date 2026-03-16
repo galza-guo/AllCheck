@@ -1,3 +1,4 @@
+import 'package:checklist/src/data/checklist_repository.dart';
 import 'package:checklist/src/models/checklist.dart';
 import 'package:checklist/src/models/checklist_item.dart';
 import 'package:checklist/src/models/checklist_run.dart';
@@ -29,5 +30,72 @@ void main() {
 
     expect(state.progressFor(checklist.id), 1.0);
     expect(state.verdictFor(checklist.id), 'Ready to send email');
+  });
+
+  test('bootstraps starter checklists when storage is empty', () async {
+    final state = await AppState.bootstrap(
+      repository: ChecklistRepository.inMemory(),
+    );
+
+    expect(state.checklists.map((checklist) => checklist.title), contains('Leave Home'));
+    expect(state.checklists.map((checklist) => checklist.title), contains('Send Email'));
+    expect(
+      state.checklists.map((checklist) => checklist.title),
+      contains('Send Document'),
+    );
+  });
+
+  test('startOver clears the current run state', () async {
+    final checklist = Checklist(
+      id: 'leave-home',
+      title: 'Leave Home',
+      actionLabel: 'leave home',
+      items: const [
+        ChecklistItem(id: 'keys', label: 'Keys'),
+        ChecklistItem(id: 'wallet', label: 'Wallet'),
+      ],
+      run: ChecklistRun(
+        checkedItemIds: {'keys', 'wallet'},
+        updatedAt: DateTime(2026, 3, 16),
+      ),
+    );
+
+    final state = AppState.initialForTesting([checklist]);
+
+    await state.startOver(checklist.id);
+
+    expect(state.progressFor(checklist.id), 0);
+    expect(state.verdictFor(checklist.id), 'Not ready to leave home');
+    expect(state.checklistById(checklist.id).run.checkedItemIds, isEmpty);
+  });
+
+  test('duplicateChecklist copies structure with a fresh run', () async {
+    final checklist = Checklist(
+      id: 'send-email',
+      title: 'Send Email',
+      actionLabel: 'send email',
+      items: const [
+        ChecklistItem(id: 'recipient', label: 'Recipient'),
+        ChecklistItem(id: 'subject', label: 'Subject'),
+      ],
+      run: ChecklistRun(
+        checkedItemIds: {'recipient'},
+        updatedAt: DateTime(2026, 3, 16),
+      ),
+    );
+
+    final state = AppState.initialForTesting([checklist]);
+
+    final duplicate = await state.duplicateChecklist(checklist.id);
+
+    expect(state.checklists, hasLength(2));
+    expect(duplicate.id, isNot(checklist.id));
+    expect(duplicate.title, 'Send Email Copy');
+    expect(duplicate.actionLabel, checklist.actionLabel);
+    expect(duplicate.run.checkedItemIds, isEmpty);
+    expect(
+      duplicate.items.map((item) => item.label).toList(),
+      ['Recipient', 'Subject'],
+    );
   });
 }
