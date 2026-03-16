@@ -1,9 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import 'edit_screen.dart';
 
-enum _RunMenuAction { edit, duplicate, delete }
+enum _RunMenuAction { edit, duplicate, startOver, delete }
 
 class RunScreen extends StatelessWidget {
   const RunScreen({
@@ -46,6 +48,8 @@ class RunScreen extends StatelessWidget {
                       content: Text('Checklist duplicated'),
                     ),
                   );
+                case _RunMenuAction.startOver:
+                  await state.startOver(checklist.id);
                 case _RunMenuAction.delete:
                   await state.deleteChecklist(checklist.id);
                   if (!context.mounted) {
@@ -64,6 +68,10 @@ class RunScreen extends StatelessWidget {
                 child: Text('Duplicate'),
               ),
               PopupMenuItem(
+                value: _RunMenuAction.startOver,
+                child: Text('Start over'),
+              ),
+              PopupMenuItem(
                 value: _RunMenuAction.delete,
                 child: Text('Delete'),
               ),
@@ -71,84 +79,129 @@ class RunScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 10,
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(progressColor),
-                        backgroundColor:
-                            theme.colorScheme.surfaceContainerHighest,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      state.progressLabelFor(checklistId),
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      state.verdictFor(checklistId),
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+      body: Column(
+        children: [
+          Expanded(
+            child: SafeArea(
+              bottom: false,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                children: [
+                  for (final item in checklist.items) ...[
+                    Card(
+                      child: CheckboxListTile(
+                        value: state.isItemChecked(checklistId, item.id),
+                        onChanged: (_) => state.toggleItem(checklistId, item.id),
+                        title: Text(item.label),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 4,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      checklist.isReady
-                          ? 'All set. You can move on or start over for a fresh pass.'
-                          : 'Finish every item to turn this routine green.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.secondary,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (checklist.isReady)
-                      FilledButton.icon(
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        icon: const Icon(Icons.check_circle_outline),
-                        label: const Text('Done for now'),
-                      ),
-                    if (checklist.isReady) const SizedBox(height: 8),
-                    TextButton.icon(
-                      onPressed: () => state.startOver(checklistId),
-                      icon: const Icon(Icons.restart_alt),
-                      label: const Text('Start over'),
-                    ),
                   ],
+                ],
+              ),
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+              child: _BottomLine(
+                actionLabel: checklist.actionLabel,
+                isReady: checklist.isReady,
+                progress: progress,
+                progressColor: progressColor,
+                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                textStyle: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            for (final item in checklist.items) ...[
-              Card(
-                child: CheckboxListTile(
-                  value: state.isItemChecked(checklistId, item.id),
-                  onChanged: (_) => state.toggleItem(checklistId, item.id),
-                  title: Text(item.label),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BottomLine extends StatelessWidget {
+  const _BottomLine({
+    required this.actionLabel,
+    required this.isReady,
+    required this.progress,
+    required this.progressColor,
+    required this.backgroundColor,
+    required this.textStyle,
+  });
+
+  final String actionLabel;
+  final bool isReady;
+  final double progress;
+  final Color progressColor;
+  final Color backgroundColor;
+  final TextStyle? textStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final baseStyle = textStyle ?? Theme.of(context).textTheme.titleLarge!;
+    final verdictSpan = TextSpan(
+      style: baseStyle,
+      children: [
+        TextSpan(
+          text: isReady ? 'Ready' : 'Not ready',
+          style: baseStyle.copyWith(fontStyle: FontStyle.italic),
+        ),
+        TextSpan(
+          text: ' to $actionLabel',
+        ),
+      ],
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = math.min(constraints.maxWidth, 340.0);
+        final painter = TextPainter(
+          text: verdictSpan,
+          textAlign: TextAlign.center,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 2,
+        )..layout(maxWidth: maxWidth);
+        final verdictWidth = painter.width.clamp(140.0, maxWidth);
+
+        return Center(
+          child: SizedBox(
+            width: verdictWidth,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text.rich(
+                  verdictSpan,
+                  key: const ValueKey<String>('run-verdict'),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: SizedBox(
+                    height: 8,
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      valueColor:
+                          AlwaysStoppedAnimation<Color>(progressColor),
+                      backgroundColor: backgroundColor,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-            ],
-          ],
-        ),
-      ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

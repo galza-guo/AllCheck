@@ -37,10 +37,11 @@ void main() {
 
     expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Duplicate'), findsOneWidget);
+    expect(find.text('Start over'), findsOneWidget);
     expect(find.text('Delete'), findsOneWidget);
   });
 
-  testWidgets('shows progress and can start over a run', (tester) async {
+  testWidgets('shows a bottom-line verdict and can start over from the menu', (tester) async {
     final checklist = Checklist(
       id: 'send-email',
       title: 'Send Email',
@@ -65,18 +66,38 @@ void main() {
       ),
     );
 
-    expect(find.text('2 of 2 checked'), findsOneWidget);
-    expect(find.text('Ready to send email'), findsOneWidget);
-    expect(find.text('All set. You can move on or start over for a fresh pass.'), findsOneWidget);
-    expect(find.text('Done for now'), findsOneWidget);
-    expect(find.text('Start over'), findsOneWidget);
+    final readyVerdict = tester.widget<Text>(
+      find.byKey(const ValueKey<String>('run-verdict')),
+    );
+    final readySpan = readyVerdict.textSpan! as TextSpan;
+    final readySpans = readySpan.children!;
+    final readyLead = readySpans.first as TextSpan;
 
+    expect(readyVerdict.textAlign, TextAlign.center);
+    expect(readyVerdict.textSpan!.toPlainText(), 'Ready to send email');
+    expect(readyLead.text, 'Ready');
+    expect(readyLead.style?.fontStyle, FontStyle.italic);
+    expect(find.text('2 of 2 checked'), findsNothing);
+    expect(find.text('All set. You can move on or start over for a fresh pass.'), findsNothing);
+    expect(find.text('Finish every item to turn this routine green.'), findsNothing);
+    expect(find.text('Done for now'), findsNothing);
+    expect(find.text('Start over'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.more_horiz));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Start over'));
     await tester.pumpAndSettle();
 
-    expect(find.text('0 of 2 checked'), findsOneWidget);
-    expect(find.text('Not ready to send email'), findsOneWidget);
-    expect(find.text('Finish every item to turn this routine green.'), findsOneWidget);
-    expect(find.text('Done for now'), findsNothing);
+    final notReadyVerdict = tester.widget<Text>(
+      find.byKey(const ValueKey<String>('run-verdict')),
+    );
+    final notReadySpan = notReadyVerdict.textSpan! as TextSpan;
+    final notReadySpans = notReadySpan.children!;
+    final notReadyLead = notReadySpans.first as TextSpan;
+
+    expect(notReadyVerdict.textSpan!.toPlainText(), 'Not ready to send email');
+    expect(notReadyLead.text, 'Not ready');
+    expect(notReadyLead.style?.fontStyle, FontStyle.italic);
+    expect(find.text('0 of 2 checked'), findsNothing);
   });
 }
