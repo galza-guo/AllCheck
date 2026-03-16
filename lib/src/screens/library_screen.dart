@@ -34,7 +34,7 @@ class LibraryScreen extends StatelessWidget {
                       child: Slidable(
                         key: ValueKey<String>('library-row-${checklist.id}'),
                         startActionPane: ActionPane(
-                          motion: const DrawerMotion(),
+                          motion: const BehindMotion(),
                           extentRatio: 0.34,
                           children: [
                             SlidableAction(
@@ -60,7 +60,7 @@ class LibraryScreen extends StatelessWidget {
                           ],
                         ),
                         endActionPane: ActionPane(
-                          motion: const DrawerMotion(),
+                          motion: const BehindMotion(),
                           extentRatio: 0.34,
                           children: [
                             SlidableAction(
@@ -177,6 +177,7 @@ class _ChecklistRow extends StatelessWidget {
             ),
             child: Text(
               title,
+              textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),

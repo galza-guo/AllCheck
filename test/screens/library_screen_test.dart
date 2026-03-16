@@ -33,6 +33,10 @@ void main() {
     expect(find.text('AllCheck'), findsOneWidget);
     expect(find.text('Leave Home'), findsOneWidget);
     expect(
+      tester.widget<Text>(find.text('Leave Home')).textAlign,
+      TextAlign.center,
+    );
+    expect(
       tester.getSize(find.byKey(const ValueKey<String>('library-row-surface-leave-home'))).width,
       greaterThan(700),
     );
