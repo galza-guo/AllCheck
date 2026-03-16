@@ -8,6 +8,71 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('tapping a checklist row toggles completion animation state', (
+    tester,
+  ) async {
+    final checklist = Checklist(
+      id: 'leave-home',
+      title: 'Leave Home',
+      actionLabel: 'leave home',
+      items: const [
+        ChecklistItem(id: 'keys', label: 'Keys'),
+      ],
+      run: ChecklistRun(
+        checkedItemIds: const <String>{},
+        updatedAt: DateTime(2026, 3, 16),
+      ),
+    );
+    final state = AppState.initialForTesting([checklist]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppScope(
+          notifier: state,
+          child: const RunScreen(checklistId: 'leave-home'),
+        ),
+      ),
+    );
+
+    expect(
+      tester
+          .widget<Checkbox>(
+            find.byKey(const ValueKey<String>('checklist-item-checkbox-keys')),
+          )
+          .value,
+      isFalse,
+    );
+    expect(
+      tester
+          .widget<Align>(
+            find.byKey(const ValueKey<String>('checklist-item-strike-keys')),
+          )
+          .widthFactor,
+      0,
+    );
+
+    await tester.tap(find.byKey(const ValueKey<String>('checklist-item-row-keys')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(
+      tester
+          .widget<Checkbox>(
+            find.byKey(const ValueKey<String>('checklist-item-checkbox-keys')),
+          )
+          .value,
+      isTrue,
+    );
+    expect(
+      tester
+          .widget<Align>(
+            find.byKey(const ValueKey<String>('checklist-item-strike-keys')),
+          )
+          .widthFactor,
+      1,
+    );
+  });
+
   testWidgets('shows checklist actions inside the run screen menu', (tester) async {
     final checklist = Checklist(
       id: 'send-email',
