@@ -32,6 +32,10 @@ void main() {
 
     expect(find.text('AllCheck'), findsOneWidget);
     expect(find.text('Leave Home'), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const ValueKey<String>('library-row-surface-leave-home'))).width,
+      greaterThan(700),
+    );
     expect(find.text('1 of 2 checked'), findsNothing);
     expect(find.text('Not ready to leave home'), findsNothing);
     expect(find.text('New checklist'), findsNothing);
@@ -82,6 +86,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Duplicate'), findsOneWidget);
+    expect(find.byIcon(Icons.copy_rounded), findsNothing);
     await tester.tap(find.text('Duplicate'));
     await tester.pumpAndSettle();
     expect(state.checklists, hasLength(3));
@@ -93,6 +98,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Delete'), findsOneWidget);
+    expect(find.byIcon(Icons.delete_outline), findsNothing);
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(find.text('Delete checklist?'), findsOneWidget);

@@ -35,7 +35,7 @@ class LibraryScreen extends StatelessWidget {
                         key: ValueKey<String>('library-row-${checklist.id}'),
                         startActionPane: ActionPane(
                           motion: const DrawerMotion(),
-                          extentRatio: 0.28,
+                          extentRatio: 0.34,
                           children: [
                             SlidableAction(
                               onPressed: (_) async {
@@ -53,15 +53,15 @@ class LibraryScreen extends StatelessWidget {
                                   Theme.of(context).colorScheme.secondaryContainer,
                               foregroundColor:
                                   Theme.of(context).colorScheme.onSecondaryContainer,
-                              icon: Icons.copy_rounded,
                               label: context.l10n.duplicate,
                               borderRadius: BorderRadius.circular(24),
+                              spacing: 0,
                             ),
                           ],
                         ),
                         endActionPane: ActionPane(
                           motion: const DrawerMotion(),
-                          extentRatio: 0.28,
+                          extentRatio: 0.34,
                           children: [
                             SlidableAction(
                               onPressed: (_) async {
@@ -102,13 +102,14 @@ class LibraryScreen extends StatelessWidget {
                                   Theme.of(context).colorScheme.errorContainer,
                               foregroundColor:
                                   Theme.of(context).colorScheme.onErrorContainer,
-                              icon: Icons.delete_outline,
                               label: context.l10n.delete,
                               borderRadius: BorderRadius.circular(24),
+                              spacing: 0,
                             ),
                           ],
                         ),
                         child: _ChecklistRow(
+                          rowId: checklist.id,
                           title: checklist.title,
                           onTap: () {
                             Navigator.of(context).push(
@@ -141,10 +142,12 @@ class LibraryScreen extends StatelessWidget {
 
 class _ChecklistRow extends StatelessWidget {
   const _ChecklistRow({
+    required this.rowId,
     required this.title,
     required this.onTap,
   });
 
+  final String rowId;
   final String title;
   final VoidCallback onTap;
 
@@ -155,18 +158,21 @@ class _ChecklistRow extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
+        borderRadius: BorderRadius.circular(24),
         onTap: onTap,
         child: Container(
+          key: ValueKey<String>('library-row-surface-$rowId'),
+          width: double.infinity,
           decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: theme.colorScheme.outlineVariant,
-              ),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
             ),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: 4,
+              horizontal: 18,
               vertical: 20,
             ),
             child: Text(
