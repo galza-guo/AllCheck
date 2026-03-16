@@ -140,12 +140,20 @@ class AppState extends ChangeNotifier {
     required List<String> itemLabels,
   }) async {
     final checklist = checklistById(checklistId);
+    final updatedItems = _buildItems(itemLabels);
+    final preservedCheckedIds = _matchCheckedItemsByLabel(
+      existingChecklist: checklist,
+      updatedItems: updatedItems,
+    );
     _replaceChecklist(
       checklist.copyWith(
         title: title.trim(),
         actionLabel: actionLabel.trim(),
-        items: _buildItems(itemLabels),
-        run: _freshRun(),
+        items: updatedItems,
+        run: ChecklistRun(
+          checkedItemIds: preservedCheckedIds,
+          updatedAt: DateTime.now(),
+        ),
       ),
     );
     await _persist();
@@ -199,6 +207,39 @@ class AppState extends ChangeNotifier {
       checkedItemIds: <String>{},
       updatedAt: DateTime.now(),
     );
+  }
+
+  Set<String> _matchCheckedItemsByLabel({
+    required Checklist existingChecklist,
+    required List<ChecklistItem> updatedItems,
+  }) {
+    final checkedLabelCounts = <String, int>{};
+
+    for (final item in existingChecklist.items) {
+      if (!existingChecklist.run.checkedItemIds.contains(item.id)) {
+        continue;
+      }
+
+      checkedLabelCounts.update(
+        item.label,
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+    }
+
+    final preservedCheckedIds = <String>{};
+
+    for (final item in updatedItems) {
+      final remaining = checkedLabelCounts[item.label] ?? 0;
+      if (remaining <= 0) {
+        continue;
+      }
+
+      preservedCheckedIds.add(item.id);
+      checkedLabelCounts[item.label] = remaining - 1;
+    }
+
+    return preservedCheckedIds;
   }
 
   String _newId(String prefix) {

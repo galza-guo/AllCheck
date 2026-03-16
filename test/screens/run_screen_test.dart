@@ -35,6 +35,8 @@ void main() {
 
     expect(find.text('2 of 2 checked'), findsOneWidget);
     expect(find.text('Ready to send email'), findsOneWidget);
+    expect(find.text('All set. You can move on or start over for a fresh pass.'), findsOneWidget);
+    expect(find.text('Done for now'), findsOneWidget);
     expect(find.text('Start over'), findsOneWidget);
 
     await tester.tap(find.text('Start over'));
@@ -42,5 +44,7 @@ void main() {
 
     expect(find.text('0 of 2 checked'), findsOneWidget);
     expect(find.text('Not ready to send email'), findsOneWidget);
+    expect(find.text('Finish every item to turn this routine green.'), findsOneWidget);
+    expect(find.text('Done for now'), findsNothing);
   });
 }

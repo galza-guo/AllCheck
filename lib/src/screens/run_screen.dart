@@ -71,6 +71,22 @@ class RunScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    Text(
+                      checklist.isReady
+                          ? 'All set. You can move on or start over for a fresh pass.'
+                          : 'Finish every item to turn this routine green.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.secondary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (checklist.isReady)
+                      FilledButton.icon(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.check_circle_outline),
+                        label: const Text('Done for now'),
+                      ),
+                    if (checklist.isReady) const SizedBox(height: 8),
                     TextButton.icon(
                       onPressed: () => state.startOver(checklistId),
                       icon: const Icon(Icons.restart_alt),
