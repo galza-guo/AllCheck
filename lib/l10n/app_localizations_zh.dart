@@ -105,6 +105,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String get removeItemTooltip => '删除项目';
 
   @override
+  String get onboardingWelcome => '欢迎。先跟着一个示例走一遍，看看它是怎么用的。';
+
+  @override
+  String get onboardingFirstCheck => '先勾选一项。';
+
+  @override
+  String get onboardingUncheck => '改主意了？再点一下就能取消勾选。';
+
+  @override
+  String get onboardingFinishList => '把剩下的都勾完。';
+
+  @override
+  String get onboardingReadyState => '很好。全部勾完后，你就准备好了！';
+
+  @override
+  String get onboardingResetInstruction => '想重新来一遍？摇一摇手机，或者点重置按钮重新开始。';
+
+  @override
+  String get onboardingFinalPrompt => '准备好了的话，就创建一份你自己的清单吧。';
+
+  @override
+  String get onboardingReadyContinue => '继续';
+
+  @override
+  String get onboardingAccessibleWelcomeAction => '打开 Leave Home';
+
+  @override
+  String get onboardingAccessibleFirstCheckAction => '勾选第一项';
+
+  @override
+  String get onboardingAccessibleUncheckAction => '取消第一项勾选';
+
+  @override
+  String get onboardingAccessibleFinishListAction => '勾选剩余项目';
+
+  @override
+  String get onboardingAccessibleResetAction => '重新开始';
+
+  @override
+  String get onboardingAccessibleCreateAction => '创建你自己的清单';
+
+  @override
   String readyTo(Object action) {
     return '可$action';
   }

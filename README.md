@@ -18,6 +18,7 @@ to finish tasks, but to leave with confidence:
 - `Start over` to clear the current run
 - Create, edit, duplicate, and delete checklist templates
 - Local-first storage with starter checklists
+- First-launch guided example based on the `Leave Home` starter checklist
 
 ## Project Layout
 

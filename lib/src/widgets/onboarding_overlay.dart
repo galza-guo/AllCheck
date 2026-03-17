@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../models/checklist.dart';
 import '../models/onboarding_progress.dart';
+import '../l10n.dart';
 import '../onboarding/onboarding_keys.dart';
 import '../screens/edit_screen.dart';
 import '../screens/run_screen.dart';
@@ -30,8 +32,9 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final overlayContent = _contentFor(widget.state.onboardingStep);
-        final semanticAction = _semanticActionForCurrentStep();
+        final l10n = context.l10n;
+        final overlayContent = _contentFor(widget.state.onboardingStep, l10n);
+        final semanticAction = _semanticActionForCurrentStep(l10n);
         final spotlightRect = _boundedRect(
           rect: _spotlightRectForCurrentStep(),
           bounds: Offset.zero & constraints.biggest,
@@ -98,7 +101,7 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
                                 FilledButton(
                                   onPressed:
                                       widget.state.handleReadyStepAcknowledged,
-                                  child: const Text('Continue'),
+                                  child: Text(l10n.onboardingReadyContinue),
                                 ),
                               ],
                               if (semanticAction != null &&
@@ -196,7 +199,7 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
     }
   }
 
-  _SemanticStepAction? _semanticActionForCurrentStep() {
+  _SemanticStepAction? _semanticActionForCurrentStep(AppLocalizations l10n) {
     final onboardingChecklist = _onboardingChecklist;
     final firstItemId =
         onboardingChecklist == null || onboardingChecklist.items.isEmpty
@@ -205,7 +208,7 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
 
     return switch (widget.state.onboardingStep) {
       OnboardingStep.welcome => _SemanticStepAction(
-        label: 'Open Leave Home',
+        label: l10n.onboardingAccessibleWelcomeAction,
         onActivate: () async {
           if (!widget.state.onboardingAllowsChecklistOpen(
             _onboardingChecklistId,
@@ -233,21 +236,21 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
       ),
       OnboardingStep.checkFirstItem when firstItemId != null =>
         _SemanticStepAction(
-          label: 'Check the first item',
+          label: l10n.onboardingAccessibleFirstCheckAction,
           onActivate: () async {
             await widget.state.toggleItem(_onboardingChecklistId, firstItemId);
           },
         ),
       OnboardingStep.uncheckFirstItem when firstItemId != null =>
         _SemanticStepAction(
-          label: 'Uncheck the first item',
+          label: l10n.onboardingAccessibleUncheckAction,
           onActivate: () async {
             await widget.state.toggleItem(_onboardingChecklistId, firstItemId);
           },
         ),
       OnboardingStep.finishChecklist when onboardingChecklist != null =>
         _SemanticStepAction(
-          label: 'Check the rest of the list',
+          label: l10n.onboardingAccessibleFinishListAction,
           onActivate: () async {
             for (final item in onboardingChecklist.items) {
               if (!widget.state.isItemChecked(
@@ -260,11 +263,11 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
           },
         ),
       OnboardingStep.readyState => _SemanticStepAction(
-        label: 'Continue',
+        label: l10n.onboardingReadyContinue,
         onActivate: widget.state.handleReadyStepAcknowledged,
       ),
       OnboardingStep.resetChecklist => _SemanticStepAction(
-        label: 'Start Over',
+        label: l10n.onboardingAccessibleResetAction,
         onActivate: () async {
           await widget.state.startOver(_onboardingChecklistId);
           final navigator = widget.navigatorKey.currentState;
@@ -276,7 +279,7 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
         },
       ),
       OnboardingStep.backToLibrary => _SemanticStepAction(
-        label: 'Create your own checklist',
+        label: l10n.onboardingAccessibleCreateAction,
         onActivate: () async {
           if (!widget.state.onboardingShowsLibraryFab) {
             return;
@@ -391,31 +394,27 @@ class _OverlayContent {
   final bool showsContinueButton;
 }
 
-_OverlayContent _contentFor(OnboardingStep step) {
+_OverlayContent _contentFor(OnboardingStep step, AppLocalizations l10n) {
   return switch (step) {
-    OnboardingStep.welcome => const _OverlayContent(
-      message:
-          "Welcome. Let's walk through one example so you can see how this works.",
+    OnboardingStep.welcome => _OverlayContent(message: l10n.onboardingWelcome),
+    OnboardingStep.checkFirstItem => _OverlayContent(
+      message: l10n.onboardingFirstCheck,
     ),
-    OnboardingStep.checkFirstItem => const _OverlayContent(
-      message: 'Start by checking one item.',
+    OnboardingStep.uncheckFirstItem => _OverlayContent(
+      message: l10n.onboardingUncheck,
     ),
-    OnboardingStep.uncheckFirstItem => const _OverlayContent(
-      message: 'Changed your mind? Tap it again to uncheck it.',
+    OnboardingStep.finishChecklist => _OverlayContent(
+      message: l10n.onboardingFinishList,
     ),
-    OnboardingStep.finishChecklist => const _OverlayContent(
-      message: 'Check the rest of the list.',
-    ),
-    OnboardingStep.readyState => const _OverlayContent(
-      message: "Nice. When everything is checked, you're Ready to Go!",
+    OnboardingStep.readyState => _OverlayContent(
+      message: l10n.onboardingReadyState,
       showsContinueButton: true,
     ),
-    OnboardingStep.resetChecklist => const _OverlayContent(
-      message:
-          'Want to begin again? Shake your phone or tap the Reset button to Start Over.',
+    OnboardingStep.resetChecklist => _OverlayContent(
+      message: l10n.onboardingResetInstruction,
     ),
-    OnboardingStep.backToLibrary => const _OverlayContent(
-      message: "When you're ready, create one of your own.",
+    OnboardingStep.backToLibrary => _OverlayContent(
+      message: l10n.onboardingFinalPrompt,
     ),
     OnboardingStep.complete => const _OverlayContent(message: ''),
   };

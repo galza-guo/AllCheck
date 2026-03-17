@@ -12,11 +12,25 @@ import 'package:checklist/src/screens/edit_screen.dart';
 import 'package:checklist/src/screens/library_screen.dart';
 import 'package:checklist/src/screens/run_screen.dart';
 import 'package:checklist/src/state/app_state.dart';
+import 'package:checklist/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('exposes onboarding copy through app localizations', () {
+    final english = lookupAppLocalizations(const Locale('en'));
+    final chinese = lookupAppLocalizations(const Locale('zh'));
+
+    expect(
+      english.onboardingWelcome,
+      "Welcome. Let's walk through one example so you can see how this works.",
+    );
+    expect(english.onboardingAccessibleWelcomeAction, 'Open Leave Home');
+    expect(chinese.onboardingReadyContinue, '继续');
+    expect(chinese.onboardingAccessibleCreateAction, '创建你自己的清单');
+  });
+
   testWidgets('shows the onboarding welcome overlay on first launch', (
     tester,
   ) async {

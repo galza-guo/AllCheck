@@ -106,6 +106,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeItemTooltip => 'Remove item';
 
   @override
+  String get onboardingWelcome =>
+      'Welcome. Let\'s walk through one example so you can see how this works.';
+
+  @override
+  String get onboardingFirstCheck => 'Start by checking one item.';
+
+  @override
+  String get onboardingUncheck =>
+      'Changed your mind? Tap it again to uncheck it.';
+
+  @override
+  String get onboardingFinishList => 'Check the rest of the list.';
+
+  @override
+  String get onboardingReadyState =>
+      'Nice. When everything is checked, you\'re Ready to Go!';
+
+  @override
+  String get onboardingResetInstruction =>
+      'Want to begin again? Shake your phone or tap the Reset button to Start Over.';
+
+  @override
+  String get onboardingFinalPrompt =>
+      'When you\'re ready, create one of your own.';
+
+  @override
+  String get onboardingReadyContinue => 'Continue';
+
+  @override
+  String get onboardingAccessibleWelcomeAction => 'Open Leave Home';
+
+  @override
+  String get onboardingAccessibleFirstCheckAction => 'Check the first item';
+
+  @override
+  String get onboardingAccessibleUncheckAction => 'Uncheck the first item';
+
+  @override
+  String get onboardingAccessibleFinishListAction =>
+      'Check the rest of the list';
+
+  @override
+  String get onboardingAccessibleResetAction => 'Start Over';
+
+  @override
+  String get onboardingAccessibleCreateAction => 'Create your own checklist';
+
+  @override
   String readyTo(Object action) {
     return 'Ready to $action';
   }

@@ -290,6 +290,90 @@ abstract class AppLocalizations {
   /// **'Remove item'**
   String get removeItemTooltip;
 
+  /// No description provided for @onboardingWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome. Let\'s walk through one example so you can see how this works.'**
+  String get onboardingWelcome;
+
+  /// No description provided for @onboardingFirstCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Start by checking one item.'**
+  String get onboardingFirstCheck;
+
+  /// No description provided for @onboardingUncheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed your mind? Tap it again to uncheck it.'**
+  String get onboardingUncheck;
+
+  /// No description provided for @onboardingFinishList.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the rest of the list.'**
+  String get onboardingFinishList;
+
+  /// No description provided for @onboardingReadyState.
+  ///
+  /// In en, this message translates to:
+  /// **'Nice. When everything is checked, you\'re Ready to Go!'**
+  String get onboardingReadyState;
+
+  /// No description provided for @onboardingResetInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Want to begin again? Shake your phone or tap the Reset button to Start Over.'**
+  String get onboardingResetInstruction;
+
+  /// No description provided for @onboardingFinalPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'When you\'re ready, create one of your own.'**
+  String get onboardingFinalPrompt;
+
+  /// No description provided for @onboardingReadyContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get onboardingReadyContinue;
+
+  /// No description provided for @onboardingAccessibleWelcomeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Leave Home'**
+  String get onboardingAccessibleWelcomeAction;
+
+  /// No description provided for @onboardingAccessibleFirstCheckAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the first item'**
+  String get onboardingAccessibleFirstCheckAction;
+
+  /// No description provided for @onboardingAccessibleUncheckAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncheck the first item'**
+  String get onboardingAccessibleUncheckAction;
+
+  /// No description provided for @onboardingAccessibleFinishListAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the rest of the list'**
+  String get onboardingAccessibleFinishListAction;
+
+  /// No description provided for @onboardingAccessibleResetAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Over'**
+  String get onboardingAccessibleResetAction;
+
+  /// No description provided for @onboardingAccessibleCreateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your own checklist'**
+  String get onboardingAccessibleCreateAction;
+
   /// No description provided for @readyTo.
   ///
   /// In en, this message translates to:
