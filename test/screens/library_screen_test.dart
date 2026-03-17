@@ -45,6 +45,10 @@ void main() {
     expect(find.text('New checklist'), findsNothing);
     expect(find.byType(PopupMenuButton<Object?>), findsNothing);
     expect(find.byIcon(Icons.add), findsOneWidget);
+    expect(
+      tester.widget<Scaffold>(find.byType(Scaffold)).floatingActionButtonLocation,
+      FloatingActionButtonLocation.centerFloat,
+    );
   });
 
   testWidgets('supports swipe actions and long-press reordering in the library', (

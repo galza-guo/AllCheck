@@ -1,6 +1,7 @@
-# CheckList
+# AllCheck
 
-CheckList is a local-first Flutter app for reusable, verdict-oriented checklists.
+AllCheck, also called 妥妥单, is a local-first Flutter app for reusable,
+verdict-oriented checklists.
 It is designed for repeated personal or work routines where the goal is not just
 to finish tasks, but to leave with confidence:
 

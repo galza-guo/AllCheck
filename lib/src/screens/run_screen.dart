@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,24 +7,101 @@ import 'package:share_plus/share_plus.dart';
 import '../app_scope.dart';
 import '../l10n.dart';
 import '../models/checklist.dart';
+import '../shake_reset_controller.dart';
 import 'edit_screen.dart';
 
-enum _RunMenuAction { edit, startOver, share }
+enum _RunMenuAction { edit, share }
 
-class RunScreen extends StatelessWidget {
+class RunScreen extends StatefulWidget {
   const RunScreen({
     super.key,
     required this.checklistId,
+    this.hiddenResetMode = HiddenResetMode.auto,
+    this.shakeResetEvents,
   });
 
   final String checklistId;
+  final HiddenResetMode hiddenResetMode;
+  final Stream<void>? shakeResetEvents;
+
+  @override
+  State<RunScreen> createState() => _RunScreenState();
+}
+
+class _RunScreenState extends State<RunScreen>
+    with SingleTickerProviderStateMixin {
+  static const _startOverDuration = Duration(milliseconds: 620);
+
+  late final AnimationController _startOverController;
+  late final Animation<double> _startOverTurns;
+  StreamSubscription<void>? _shakeSubscription;
+  bool _isStartOverPromptOpen = false;
+  bool _shakeUnavailable = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _startOverController = AnimationController(
+      vsync: this,
+      duration: _startOverDuration,
+    );
+    _startOverTurns = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 0, end: 0.88).chain(
+          CurveTween(curve: Curves.easeOutCubic),
+        ),
+        weight: 72,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 0.88, end: 1.0).chain(
+          CurveTween(curve: Curves.elasticOut),
+        ),
+        weight: 28,
+      ),
+    ]).animate(_startOverController);
+    _bindShakeDetectionIfNeeded();
+  }
+
+  @override
+  void dispose() {
+    _shakeSubscription?.cancel();
+    _startOverController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant RunScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.hiddenResetMode == widget.hiddenResetMode &&
+        oldWidget.shakeResetEvents == widget.shakeResetEvents) {
+      return;
+    }
+
+    _shakeUnavailable = false;
+    _shakeSubscription?.cancel();
+    _bindShakeDetectionIfNeeded();
+  }
+
+  bool get _prefersShakeReset {
+    return switch (widget.hiddenResetMode) {
+      HiddenResetMode.shake => true,
+      HiddenResetMode.longPress => false,
+      HiddenResetMode.auto => platformSupportsShakeDetection(),
+    };
+  }
+
+  bool get _usesLongPressReset {
+    return widget.hiddenResetMode == HiddenResetMode.longPress ||
+        (!_prefersShakeReset) ||
+        _shakeUnavailable;
+  }
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final checklist = state.checklistById(checklistId);
+    final checklist = state.checklistById(widget.checklistId);
     final theme = Theme.of(context);
-    final progress = state.progressFor(checklistId);
+    final progress = state.progressFor(widget.checklistId);
     final progressColor =
         checklist.isReady ? theme.colorScheme.tertiary : theme.colorScheme.primary;
 
@@ -44,8 +122,6 @@ class RunScreen extends StatelessWidget {
                   if (result == EditScreenResult.deleted && context.mounted) {
                     Navigator.of(context).pop();
                   }
-                case _RunMenuAction.startOver:
-                  await state.startOver(checklist.id);
                 case _RunMenuAction.share:
                   await SharePlus.instance.share(
                     ShareParams(
@@ -58,10 +134,6 @@ class RunScreen extends StatelessWidget {
               PopupMenuItem(
                 value: _RunMenuAction.edit,
                 child: Text(context.l10n.edit),
-              ),
-              PopupMenuItem(
-                value: _RunMenuAction.startOver,
-                child: Text(context.l10n.startOver),
               ),
               PopupMenuItem(
                 value: _RunMenuAction.share,
@@ -83,8 +155,8 @@ class RunScreen extends StatelessWidget {
                     _ChecklistItemRow(
                       itemId: item.id,
                       label: item.label,
-                      checked: state.isItemChecked(checklistId, item.id),
-                      onToggle: () => state.toggleItem(checklistId, item.id),
+                      checked: state.isItemChecked(widget.checklistId, item.id),
+                      onToggle: () => state.toggleItem(widget.checklistId, item.id),
                     ),
                     const SizedBox(height: 12),
                   ],
@@ -96,22 +168,155 @@ class RunScreen extends StatelessWidget {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-              child: _BottomLine(
-                verdictLabel: checklist.isReady
-                    ? context.l10n.readyTo(checklist.actionLabel)
-                    : context.l10n.notReadyTo(checklist.actionLabel),
-                emphasizedLabel:
-                    checklist.isReady ? context.l10n.ready : context.l10n.notReady,
-                progress: progress,
-                progressColor: progressColor,
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                textStyle: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _StartOverIconButton(
+                    turns: _startOverTurns,
+                    onPressed: () => _handleStartOver(checklist.id),
+                  ),
+                  const SizedBox(height: 10),
+                  _BottomLine(
+                    verdictLabel: checklist.isReady
+                        ? context.l10n.readyTo(checklist.actionLabel)
+                        : context.l10n.notReadyTo(checklist.actionLabel),
+                    emphasizedLabel:
+                        checklist.isReady ? context.l10n.ready : context.l10n.notReady,
+                    progress: progress,
+                    progressColor: progressColor,
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                    textStyle: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                    onLongPress: _usesLongPressReset
+                        ? () => _handleStartOver(checklist.id)
+                        : null,
+                  ),
+                ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _bindShakeDetectionIfNeeded() {
+    if (!_prefersShakeReset) {
+      return;
+    }
+
+    final stream = widget.shakeResetEvents ?? createShakeResetStream();
+    _shakeSubscription = stream.listen(
+      (_) {
+        _handleStartOver(widget.checklistId);
+      },
+      onError: (error, stackTrace) {
+        if (!mounted) {
+          return;
+        }
+
+        if (_shakeUnavailable) {
+          return;
+        }
+
+        setState(() {
+          _shakeUnavailable = true;
+        });
+      },
+      cancelOnError: false,
+    );
+  }
+
+  Future<void> _handleStartOver(String checklistId) async {
+    if (_isStartOverPromptOpen) {
+      return;
+    }
+
+    _isStartOverPromptOpen = true;
+    final confirmed = await _showStartOverSheet();
+    _isStartOverPromptOpen = false;
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    _startOverController.forward(from: 0);
+    await AppScope.of(context).startOver(checklistId);
+  }
+
+  Future<bool?> _showStartOverSheet() {
+    return showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final l10n = sheetContext.l10n;
+        final theme = Theme.of(sheetContext);
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l10n.startOverChecklistQuestion,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                FilledButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(true),
+                  child: Text(l10n.startOver),
+                ),
+                const SizedBox(height: 10),
+                TextButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(false),
+                  child: Text(l10n.cancel),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _StartOverIconButton extends StatelessWidget {
+  const _StartOverIconButton({
+    required this.turns,
+    required this.onPressed,
+  });
+
+  final Animation<double> turns;
+  final Future<void> Function() onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Tooltip(
+      message: context.l10n.restartTooltip,
+      child: InkResponse(
+        key: const ValueKey<String>('run-start-over-button'),
+        onTap: onPressed,
+        radius: 28,
+        splashFactory: InkRipple.splashFactory,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: RotationTransition(
+            key: const ValueKey<String>('run-start-over-icon'),
+            turns: turns,
+            child: Icon(
+              Icons.autorenew_rounded,
+              size: 24,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -352,6 +557,7 @@ class _BottomLine extends StatelessWidget {
     required this.progressColor,
     required this.backgroundColor,
     required this.textStyle,
+    this.onLongPress,
   });
 
   final String verdictLabel;
@@ -360,6 +566,7 @@ class _BottomLine extends StatelessWidget {
   final Color progressColor;
   final Color backgroundColor;
   final TextStyle? textStyle;
+  final Future<void> Function()? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -391,30 +598,35 @@ class _BottomLine extends StatelessWidget {
         final verdictWidth = painter.width.clamp(140.0, maxWidth);
 
         return Center(
-          child: SizedBox(
-            width: verdictWidth,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text.rich(
-                  verdictSpan,
-                  key: const ValueKey<String>('run-verdict'),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: SizedBox(
-                    height: 8,
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(progressColor),
-                      backgroundColor: backgroundColor,
+          child: GestureDetector(
+            key: const ValueKey<String>('run-hidden-reset-area'),
+            behavior: HitTestBehavior.opaque,
+            onLongPress: onLongPress,
+            child: SizedBox(
+              width: verdictWidth,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text.rich(
+                    verdictSpan,
+                    key: const ValueKey<String>('run-verdict'),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: SizedBox(
+                      height: 8,
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(progressColor),
+                        backgroundColor: backgroundColor,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );

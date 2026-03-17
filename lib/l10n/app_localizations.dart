@@ -188,6 +188,12 @@ abstract class AppLocalizations {
   /// **'Start over'**
   String get startOver;
 
+  /// No description provided for @startOverChecklistQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Start over this checklist?'**
+  String get startOverChecklistQuestion;
+
   /// No description provided for @edit.
   ///
   /// In en, this message translates to:

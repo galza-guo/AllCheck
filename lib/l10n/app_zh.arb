@@ -15,6 +15,7 @@
   "cancel": "取消",
   "duplicate": "复制",
   "startOver": "重置",
+  "startOverChecklistQuestion": "要重置这份清单吗？",
   "edit": "编辑",
   "share": "分享",
   "ready": "可",

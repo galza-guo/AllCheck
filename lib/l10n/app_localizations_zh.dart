@@ -54,6 +54,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get startOver => '重置';
 
   @override
+  String get startOverChecklistQuestion => '要重置这份清单吗？';
+
+  @override
   String get edit => '编辑';
 
   @override

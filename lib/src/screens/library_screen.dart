@@ -15,6 +15,7 @@ class LibraryScreen extends StatelessWidget {
     final checklists = state.checklists;
 
     return Scaffold(
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       appBar: AppBar(
         title: Text(context.l10n.appName),
       ),

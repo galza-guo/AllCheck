@@ -54,6 +54,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startOver => 'Start over';
 
   @override
+  String get startOverChecklistQuestion => 'Start over this checklist?';
+
+  @override
   String get edit => 'Edit';
 
   @override
