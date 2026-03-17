@@ -1,9 +1,14 @@
 import 'dart:async';
 
 import 'package:checklist/src/app.dart';
+import 'package:checklist/src/data/app_preferences_repository.dart';
+import 'package:checklist/src/data/checklist_repository.dart';
+import 'package:checklist/src/data/starter_checklists.dart';
 import 'package:checklist/src/models/checklist.dart';
 import 'package:checklist/src/models/checklist_item.dart';
+import 'package:checklist/src/models/onboarding_progress.dart';
 import 'package:checklist/src/models/checklist_run.dart';
+import 'package:checklist/src/screens/library_screen.dart';
 import 'package:checklist/src/screens/run_screen.dart';
 import 'package:checklist/src/shake_reset_controller.dart';
 import 'package:checklist/src/state/app_state.dart';
@@ -18,9 +23,7 @@ void main() {
       id: 'leave-home',
       title: 'Leave Home',
       actionLabel: 'leave home',
-      items: const [
-        ChecklistItem(id: 'keys', label: 'Keys'),
-      ],
+      items: const [ChecklistItem(id: 'keys', label: 'Keys')],
       run: ChecklistRun(
         checkedItemIds: const <String>{},
         updatedAt: DateTime(2026, 3, 16),
@@ -52,7 +55,9 @@ void main() {
       0,
     );
 
-    await tester.tap(find.byKey(const ValueKey<String>('checklist-item-row-keys')));
+    await tester.tap(
+      find.byKey(const ValueKey<String>('checklist-item-row-keys')),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
 
@@ -74,14 +79,14 @@ void main() {
     );
   });
 
-  testWidgets('shows checklist actions inside the run screen menu', (tester) async {
+  testWidgets('shows checklist actions inside the run screen menu', (
+    tester,
+  ) async {
     final checklist = Checklist(
       id: 'send-email',
       title: 'Send Email',
       actionLabel: 'send email',
-      items: const [
-        ChecklistItem(id: 'recipient', label: 'Recipient'),
-      ],
+      items: const [ChecklistItem(id: 'recipient', label: 'Recipient')],
       run: ChecklistRun(
         checkedItemIds: const <String>{},
         updatedAt: DateTime(2026, 3, 16),
@@ -106,91 +111,108 @@ void main() {
     expect(find.text('Delete'), findsNothing);
   });
 
-  testWidgets('shows a reset icon above the verdict and starts over after confirmation', (tester) async {
-    final checklist = Checklist(
-      id: 'send-email',
-      title: 'Send Email',
-      actionLabel: 'send email',
-      items: const [
-        ChecklistItem(id: 'recipient', label: 'Recipient'),
-        ChecklistItem(id: 'subject', label: 'Subject'),
-      ],
-      run: ChecklistRun(
-        checkedItemIds: {'recipient', 'subject'},
-        updatedAt: DateTime(2026, 3, 16),
-      ),
-    );
-    final state = AppState.initialForTesting([checklist]);
+  testWidgets(
+    'shows a reset icon above the verdict and starts over after confirmation',
+    (tester) async {
+      final checklist = Checklist(
+        id: 'send-email',
+        title: 'Send Email',
+        actionLabel: 'send email',
+        items: const [
+          ChecklistItem(id: 'recipient', label: 'Recipient'),
+          ChecklistItem(id: 'subject', label: 'Subject'),
+        ],
+        run: ChecklistRun(
+          checkedItemIds: {'recipient', 'subject'},
+          updatedAt: DateTime(2026, 3, 16),
+        ),
+      );
+      final state = AppState.initialForTesting([checklist]);
 
-    await tester.pumpWidget(
-      ChecklistApp(
-        appState: state,
-        home: const RunScreen(checklistId: 'send-email'),
-      ),
-    );
+      await tester.pumpWidget(
+        ChecklistApp(
+          appState: state,
+          home: const RunScreen(checklistId: 'send-email'),
+        ),
+      );
 
-    final readyVerdict = tester.widget<Text>(
-      find.byKey(const ValueKey<String>('run-verdict')),
-    );
-    final readySpan = readyVerdict.textSpan! as TextSpan;
-    final readySpans = readySpan.children!;
-    final readyLead = readySpans.first as TextSpan;
+      final readyVerdict = tester.widget<Text>(
+        find.byKey(const ValueKey<String>('run-verdict')),
+      );
+      final readySpan = readyVerdict.textSpan! as TextSpan;
+      final readySpans = readySpan.children!;
+      final readyLead = readySpans.first as TextSpan;
 
-    expect(readyVerdict.textAlign, TextAlign.center);
-    expect(readyVerdict.textSpan!.toPlainText(), 'Ready to send email');
-    expect(readyLead.text, 'Ready');
-    expect(readyLead.style?.fontStyle, FontStyle.italic);
-    expect(find.text('2 of 2 checked'), findsNothing);
-    expect(find.text('All set. You can move on or start over for a fresh pass.'), findsNothing);
-    expect(find.text('Finish every item to turn this routine green.'), findsNothing);
-    expect(find.text('Done for now'), findsNothing);
-    expect(find.text('Start over'), findsNothing);
-    expect(find.byKey(const ValueKey<String>('run-start-over-button')), findsOneWidget);
+      expect(readyVerdict.textAlign, TextAlign.center);
+      expect(readyVerdict.textSpan!.toPlainText(), 'Ready to send email');
+      expect(readyLead.text, 'Ready');
+      expect(readyLead.style?.fontStyle, FontStyle.italic);
+      expect(find.text('2 of 2 checked'), findsNothing);
+      expect(
+        find.text('All set. You can move on or start over for a fresh pass.'),
+        findsNothing,
+      );
+      expect(
+        find.text('Finish every item to turn this routine green.'),
+        findsNothing,
+      );
+      expect(find.text('Done for now'), findsNothing);
+      expect(find.text('Start over'), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('run-start-over-button')),
+        findsOneWidget,
+      );
 
-    await tester.tap(find.byKey(const ValueKey<String>('run-start-over-button')));
-    await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('run-start-over-button')),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Start over this checklist?'), findsOneWidget);
-    expect(find.text('Cancel'), findsOneWidget);
-    expect(find.text('Start over'), findsOneWidget);
+      expect(find.text('Start over this checklist?'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(find.text('Start over'), findsOneWidget);
 
-    await tester.tap(find.text('Start over'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 120));
+      await tester.tap(find.text('Start over'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
 
-    expect(
-      tester
-          .widget<RotationTransition>(
-            find.byKey(const ValueKey<String>('run-start-over-icon')),
-          )
-          .turns
-          .value,
-      greaterThan(0),
-    );
+      expect(
+        tester
+            .widget<RotationTransition>(
+              find.byKey(const ValueKey<String>('run-start-over-icon')),
+            )
+            .turns
+            .value,
+        greaterThan(0),
+      );
 
-    await tester.pump(const Duration(milliseconds: 550));
+      await tester.pump(const Duration(milliseconds: 550));
 
-    final notReadyVerdict = tester.widget<Text>(
-      find.byKey(const ValueKey<String>('run-verdict')),
-    );
-    final notReadySpan = notReadyVerdict.textSpan! as TextSpan;
-    final notReadySpans = notReadySpan.children!;
-    final notReadyLead = notReadySpans.first as TextSpan;
+      final notReadyVerdict = tester.widget<Text>(
+        find.byKey(const ValueKey<String>('run-verdict')),
+      );
+      final notReadySpan = notReadyVerdict.textSpan! as TextSpan;
+      final notReadySpans = notReadySpan.children!;
+      final notReadyLead = notReadySpans.first as TextSpan;
 
-    expect(notReadyVerdict.textSpan!.toPlainText(), 'Not ready to send email');
-    expect(notReadyLead.text, 'Not ready');
-    expect(notReadyLead.style?.fontStyle, FontStyle.italic);
-    expect(find.text('0 of 2 checked'), findsNothing);
-    expect(
-      tester
-          .widget<RotationTransition>(
-            find.byKey(const ValueKey<String>('run-start-over-icon')),
-          )
-          .turns
-          .value,
-      closeTo(1, 0.05),
-    );
-  });
+      expect(
+        notReadyVerdict.textSpan!.toPlainText(),
+        'Not ready to send email',
+      );
+      expect(notReadyLead.text, 'Not ready');
+      expect(notReadyLead.style?.fontStyle, FontStyle.italic);
+      expect(find.text('0 of 2 checked'), findsNothing);
+      expect(
+        tester
+            .widget<RotationTransition>(
+              find.byKey(const ValueKey<String>('run-start-over-icon')),
+            )
+            .turns
+            .value,
+        closeTo(1, 0.05),
+      );
+    },
+  );
 
   testWidgets('opens the same confirmation sheet when a shake event arrives', (
     tester,
@@ -199,9 +221,7 @@ void main() {
       id: 'leave-home',
       title: 'Leave Home',
       actionLabel: 'leave home',
-      items: const [
-        ChecklistItem(id: 'keys', label: 'Keys'),
-      ],
+      items: const [ChecklistItem(id: 'keys', label: 'Keys')],
       run: ChecklistRun(
         checkedItemIds: {'keys'},
         updatedAt: DateTime(2026, 3, 16),
@@ -232,40 +252,229 @@ void main() {
     expect(state.checklistById('leave-home').run.checkedItemIds, {'keys'});
   });
 
-  testWidgets('uses long press on the verdict area as the hidden reset fallback', (
-    tester,
-  ) async {
-    final checklist = Checklist(
-      id: 'send-document',
-      title: 'Send Document',
-      actionLabel: 'send document',
-      items: const [
-        ChecklistItem(id: 'filename', label: 'Correct file name'),
-      ],
-      run: ChecklistRun(
-        checkedItemIds: {'filename'},
-        updatedAt: DateTime(2026, 3, 16),
+  testWidgets(
+    'uses long press on the verdict area as the hidden reset fallback',
+    (tester) async {
+      final checklist = Checklist(
+        id: 'send-document',
+        title: 'Send Document',
+        actionLabel: 'send document',
+        items: const [
+          ChecklistItem(id: 'filename', label: 'Correct file name'),
+        ],
+        run: ChecklistRun(
+          checkedItemIds: {'filename'},
+          updatedAt: DateTime(2026, 3, 16),
+        ),
+      );
+      final state = AppState.initialForTesting([checklist]);
+
+      await tester.pumpWidget(
+        ChecklistApp(
+          appState: state,
+          home: const RunScreen(
+            checklistId: 'send-document',
+            hiddenResetMode: HiddenResetMode.longPress,
+          ),
+        ),
+      );
+
+      await tester.longPress(
+        find.byKey(const ValueKey<String>('run-hidden-reset-area')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Start over this checklist?'), findsOneWidget);
+      await tester.tap(find.text('Start over'));
+      await tester.pumpAndSettle();
+
+      expect(state.checklistById('send-document').run.checkedItemIds, isEmpty);
+    },
+  );
+
+  testWidgets('hides the overflow menu during onboarding', (tester) async {
+    final checklist = starterChecklists().first;
+    final state = AppState.initialForTesting(
+      starterChecklists(),
+      onboardingProgress: const OnboardingProgress(
+        hasSeenOnboarding: false,
+        step: OnboardingStep.checkFirstItem,
+        hasShownLibraryPrompt: false,
       ),
     );
-    final state = AppState.initialForTesting([checklist]);
 
     await tester.pumpWidget(
       ChecklistApp(
         appState: state,
-        home: const RunScreen(
-          checklistId: 'send-document',
-          hiddenResetMode: HiddenResetMode.longPress,
+        home: RunScreen(checklistId: checklist.id),
+      ),
+    );
+
+    expect(find.byIcon(Icons.more_horiz), findsNothing);
+  });
+
+  testWidgets('starts over immediately during the onboarding reset step', (
+    tester,
+  ) async {
+    final readyChecklist = starterChecklists().first.copyWith(
+      run: ChecklistRun(
+        checkedItemIds: {
+          'leave-home-item-0',
+          'leave-home-item-1',
+          'leave-home-item-2',
+          'leave-home-item-3',
+        },
+        updatedAt: DateTime(2026, 3, 17),
+      ),
+    );
+    final state = AppState.initialForTesting(
+      [readyChecklist, ...starterChecklists().skip(1)],
+      onboardingProgress: const OnboardingProgress(
+        hasSeenOnboarding: false,
+        step: OnboardingStep.resetChecklist,
+        hasShownLibraryPrompt: false,
+      ),
+    );
+
+    await tester.pumpWidget(
+      ChecklistApp(
+        appState: state,
+        home: RunScreen(
+          checklistId: readyChecklist.id,
+          hiddenResetMode: HiddenResetMode.shake,
+          shakeResetEvents: Stream<void>.empty(),
         ),
       ),
     );
 
-    await tester.longPress(find.byKey(const ValueKey<String>('run-hidden-reset-area')));
-    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('run-start-over-button')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 650));
 
-    expect(find.text('Start over this checklist?'), findsOneWidget);
-    await tester.tap(find.text('Start over'));
-    await tester.pumpAndSettle();
-
-    expect(state.checklistById('send-document').run.checkedItemIds, isEmpty);
+    expect(find.text('Start over this checklist?'), findsNothing);
+    expect(state.checklistById(readyChecklist.id).run.checkedItemIds, isEmpty);
   });
+
+  testWidgets(
+    'repeated onboarding reset triggers only run one reset flow',
+    (tester) async {
+      final readyChecklist = starterChecklists().first.copyWith(
+        run: ChecklistRun(
+          checkedItemIds: {
+            'leave-home-item-0',
+            'leave-home-item-1',
+            'leave-home-item-2',
+            'leave-home-item-3',
+          },
+          updatedAt: DateTime(2026, 3, 17),
+        ),
+      );
+      final state = TrackingAppState(
+        checklists: [readyChecklist, ...starterChecklists().skip(1)],
+        onboardingProgress: const OnboardingProgress(
+          hasSeenOnboarding: false,
+          step: OnboardingStep.resetChecklist,
+          hasShownLibraryPrompt: false,
+        ),
+        startOverGate: Completer<void>(),
+      );
+      final controller = StreamController<void>();
+      addTearDown(controller.close);
+
+      await tester.pumpWidget(
+        ChecklistApp(
+          appState: state,
+          home: _PushOnboardingRunOnMount(
+            checklistId: readyChecklist.id,
+            child: RunScreen(
+              checklistId: readyChecklist.id,
+              hiddenResetMode: HiddenResetMode.shake,
+              shakeResetEvents: controller.stream,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      controller.add(null);
+      controller.add(null);
+      await tester.pump();
+      state.startOverGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(state.startOverCalls, 1);
+      expect(find.byType(RunScreen), findsNothing);
+      expect(find.byType(LibraryScreen), findsOneWidget);
+    },
+  );
+}
+
+class _PushOnboardingRunOnMount extends StatefulWidget {
+  const _PushOnboardingRunOnMount({
+    required this.checklistId,
+    required this.child,
+  });
+
+  final String checklistId;
+  final Widget child;
+
+  @override
+  State<_PushOnboardingRunOnMount> createState() => _PushOnboardingRunOnMountState();
+}
+
+class _PushOnboardingRunOnMountState extends State<_PushOnboardingRunOnMount> {
+  bool _didPush = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didPush) {
+      return;
+    }
+
+    _didPush = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => widget.child,
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const LibraryScreen();
+  }
+}
+
+class TrackingAppState extends AppState {
+  TrackingAppState({
+    required super.checklists,
+    required super.onboardingProgress,
+    this.startOverGate,
+  }) : super(
+         repository: ChecklistRepository.inMemory(checklists),
+         preferencesRepository: AppPreferencesRepository.inMemory(
+           onboardingProgress,
+         ),
+       );
+
+  int startOverCalls = 0;
+  final Completer<void>? startOverGate;
+
+  @override
+  Future<void> startOver(String checklistId) async {
+    startOverCalls += 1;
+    if (startOverGate != null) {
+      await startOverGate!.future;
+    }
+    await super.startOver(checklistId);
+  }
 }

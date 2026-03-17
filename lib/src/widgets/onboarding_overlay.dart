@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import '../models/checklist.dart';
 import '../models/onboarding_progress.dart';
 import '../onboarding/onboarding_keys.dart';
+import '../screens/edit_screen.dart';
 import '../screens/run_screen.dart';
 import '../state/app_state.dart';
 
-class OnboardingOverlay extends StatelessWidget {
+class OnboardingOverlay extends StatefulWidget {
   const OnboardingOverlay({
     super.key,
     required this.state,
@@ -15,18 +16,27 @@ class OnboardingOverlay extends StatelessWidget {
 
   final AppState state;
   final GlobalKey<NavigatorState> navigatorKey;
+
+  @override
+  State<OnboardingOverlay> createState() => _OnboardingOverlayState();
+}
+
+class _OnboardingOverlayState extends State<OnboardingOverlay> {
   static const _onboardingChecklistId = 'leave-home';
+  bool _isRefreshScheduled = false;
+  bool _isActivatingSemanticAction = false;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final overlayContent = _contentFor(state.onboardingStep);
+        final overlayContent = _contentFor(widget.state.onboardingStep);
         final semanticAction = _semanticActionForCurrentStep();
         final spotlightRect = _boundedRect(
           rect: _spotlightRectForCurrentStep(),
           bounds: Offset.zero & constraints.biggest,
         );
+        _scheduleRefreshIfNeeded(spotlightRect);
 
         return Stack(
           key: const ValueKey<String>('onboarding-overlay'),
@@ -86,7 +96,8 @@ class OnboardingOverlay extends StatelessWidget {
                               if (overlayContent.showsContinueButton) ...[
                                 const SizedBox(height: 18),
                                 FilledButton(
-                                  onPressed: state.handleReadyStepAcknowledged,
+                                  onPressed:
+                                      widget.state.handleReadyStepAcknowledged,
                                   child: const Text('Continue'),
                                 ),
                               ],
@@ -97,7 +108,9 @@ class OnboardingOverlay extends StatelessWidget {
                                   button: true,
                                   label: semanticAction.label,
                                   onTap: () async {
-                                    await semanticAction.onActivate();
+                                    await _activateSemanticAction(
+                                      semanticAction,
+                                    );
                                   },
                                   child: const SizedBox.square(dimension: 1),
                                 ),
@@ -117,7 +130,7 @@ class OnboardingOverlay extends StatelessWidget {
   }
 
   Rect? _spotlightRectForCurrentStep() {
-    final key = switch (state.onboardingStep) {
+    final key = switch (widget.state.onboardingStep) {
       OnboardingStep.welcome => OnboardingKeys.libraryLeaveHomeRow,
       OnboardingStep.checkFirstItem => OnboardingKeys.runFirstItemRow,
       OnboardingStep.uncheckFirstItem => OnboardingKeys.runFirstItemRow,
@@ -152,6 +165,37 @@ class OnboardingOverlay extends StatelessWidget {
     );
   }
 
+  void _scheduleRefreshIfNeeded(Rect? spotlightRect) {
+    if (spotlightRect != null ||
+        widget.state.onboardingStep == OnboardingStep.complete ||
+        _isRefreshScheduled) {
+      return;
+    }
+
+    _isRefreshScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+
+      _isRefreshScheduled = false;
+      setState(() {});
+    });
+  }
+
+  Future<void> _activateSemanticAction(_SemanticStepAction action) async {
+    if (_isActivatingSemanticAction) {
+      return;
+    }
+
+    _isActivatingSemanticAction = true;
+    try {
+      await action.onActivate();
+    } finally {
+      _isActivatingSemanticAction = false;
+    }
+  }
+
   _SemanticStepAction? _semanticActionForCurrentStep() {
     final onboardingChecklist = _onboardingChecklist;
     final firstItemId =
@@ -159,12 +203,22 @@ class OnboardingOverlay extends StatelessWidget {
         ? null
         : onboardingChecklist.items.first.id;
 
-    return switch (state.onboardingStep) {
+    return switch (widget.state.onboardingStep) {
       OnboardingStep.welcome => _SemanticStepAction(
         label: 'Open Leave Home',
         onActivate: () async {
-          await state.handleChecklistOpened(_onboardingChecklistId);
-          final navigator = navigatorKey.currentState;
+          if (!widget.state.onboardingAllowsChecklistOpen(
+            _onboardingChecklistId,
+          )) {
+            return;
+          }
+
+          await widget.state.handleChecklistOpened(_onboardingChecklistId);
+          if (widget.state.onboardingStep != OnboardingStep.checkFirstItem) {
+            return;
+          }
+
+          final navigator = widget.navigatorKey.currentState;
           if (navigator == null) {
             return;
           }
@@ -181,14 +235,14 @@ class OnboardingOverlay extends StatelessWidget {
         _SemanticStepAction(
           label: 'Check the first item',
           onActivate: () async {
-            await state.toggleItem(_onboardingChecklistId, firstItemId);
+            await widget.state.toggleItem(_onboardingChecklistId, firstItemId);
           },
         ),
       OnboardingStep.uncheckFirstItem when firstItemId != null =>
         _SemanticStepAction(
           label: 'Uncheck the first item',
           onActivate: () async {
-            await state.toggleItem(_onboardingChecklistId, firstItemId);
+            await widget.state.toggleItem(_onboardingChecklistId, firstItemId);
           },
         ),
       OnboardingStep.finishChecklist when onboardingChecklist != null =>
@@ -196,32 +250,52 @@ class OnboardingOverlay extends StatelessWidget {
           label: 'Check the rest of the list',
           onActivate: () async {
             for (final item in onboardingChecklist.items) {
-              if (!state.isItemChecked(_onboardingChecklistId, item.id)) {
-                await state.toggleItem(_onboardingChecklistId, item.id);
+              if (!widget.state.isItemChecked(
+                _onboardingChecklistId,
+                item.id,
+              )) {
+                await widget.state.toggleItem(_onboardingChecklistId, item.id);
               }
             }
           },
         ),
       OnboardingStep.readyState => _SemanticStepAction(
         label: 'Continue',
-        onActivate: state.handleReadyStepAcknowledged,
+        onActivate: widget.state.handleReadyStepAcknowledged,
       ),
       OnboardingStep.resetChecklist => _SemanticStepAction(
         label: 'Start Over',
         onActivate: () async {
-          await state.startOver(_onboardingChecklistId);
-        },
-      ),
-      OnboardingStep.backToLibrary => _SemanticStepAction(
-        label: 'Return to library',
-        onActivate: () async {
-          final navigator = navigatorKey.currentState;
+          await widget.state.startOver(_onboardingChecklistId);
+          final navigator = widget.navigatorKey.currentState;
           if (navigator == null) {
             return;
           }
 
           navigator.popUntil((route) => route.isFirst);
-          await state.handleOnboardingCompleted();
+        },
+      ),
+      OnboardingStep.backToLibrary => _SemanticStepAction(
+        label: 'Create your own checklist',
+        onActivate: () async {
+          if (!widget.state.onboardingShowsLibraryFab) {
+            return;
+          }
+
+          final navigator = widget.navigatorKey.currentState;
+          if (navigator == null) {
+            return;
+          }
+
+          navigator.popUntil((route) => route.isFirst);
+          await widget.state.handleOnboardingCompleted();
+          if (!navigator.mounted || widget.state.isOnboardingActive) {
+            return;
+          }
+
+          navigator.push(
+            MaterialPageRoute<void>(builder: (_) => const EditScreen()),
+          );
         },
       ),
       _ => null,
@@ -229,7 +303,7 @@ class OnboardingOverlay extends StatelessWidget {
   }
 
   Checklist? get _onboardingChecklist {
-    for (final checklist in state.checklists) {
+    for (final checklist in widget.state.checklists) {
       if (checklist.id == _onboardingChecklistId) {
         return checklist;
       }
@@ -242,6 +316,10 @@ class OnboardingOverlay extends StatelessWidget {
     required Rect bounds,
     required Rect? spotlightRect,
   }) {
+    if (widget.state.onboardingStep == OnboardingStep.backToLibrary) {
+      return const [];
+    }
+
     if (spotlightRect == null) {
       return const [Positioned.fill(child: _InteractionBlocker())];
     }

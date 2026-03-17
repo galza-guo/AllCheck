@@ -3,25 +3,58 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 
 import '../app_scope.dart';
 import '../l10n.dart';
+import '../models/onboarding_progress.dart';
+import '../onboarding/onboarding_keys.dart';
 import 'edit_screen.dart';
 import 'run_screen.dart';
 
-class LibraryScreen extends StatelessWidget {
+class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
+
+  @override
+  State<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends State<LibraryScreen> {
+  bool _isOpeningOnboardingChecklist = false;
+  bool _isOpeningCreateScreen = false;
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final checklists = state.checklists;
+    final isOnboardingActive = state.isOnboardingActive;
 
     return Scaffold(
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      appBar: AppBar(
-        title: Text(context.l10n.appName),
-      ),
+      appBar: AppBar(title: Text(context.l10n.appName)),
       body: SafeArea(
         child: checklists.isEmpty
             ? const _EmptyLibrary()
+            : isOnboardingActive
+            ? ListView.builder(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 112),
+                itemCount: checklists.length,
+                itemBuilder: (context, index) {
+                  final checklist = checklists[index];
+                  return Padding(
+                    key: ValueKey<String>('library-row-${checklist.id}'),
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: KeyedSubtree(
+                      key: checklist.id == 'leave-home'
+                          ? OnboardingKeys.libraryLeaveHomeRow
+                          : null,
+                      child: _ChecklistRow(
+                        rowId: checklist.id,
+                        title: checklist.title,
+                        onTap: state.onboardingAllowsChecklistOpen(checklist.id)
+                            ? () => _openOnboardingChecklist(checklist.id)
+                            : null,
+                      ),
+                    ),
+                  );
+                },
+              )
             : ReorderableListView.builder(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 112),
                 itemCount: checklists.length,
@@ -46,14 +79,18 @@ class LibraryScreen extends StatelessWidget {
                                 }
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text(context.l10n.checklistDuplicated),
+                                    content: Text(
+                                      context.l10n.checklistDuplicated,
+                                    ),
                                   ),
                                 );
                               },
-                              backgroundColor:
-                                  Theme.of(context).colorScheme.secondaryContainer,
-                              foregroundColor:
-                                  Theme.of(context).colorScheme.onSecondaryContainer,
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.secondaryContainer,
+                              foregroundColor: Theme.of(
+                                context,
+                              ).colorScheme.onSecondaryContainer,
                               label: context.l10n.duplicate,
                               borderRadius: BorderRadius.circular(24),
                               spacing: 0,
@@ -76,17 +113,19 @@ class LibraryScreen extends StatelessWidget {
                                       content: Text(context.l10n.cannotUndo),
                                       actions: [
                                         TextButton(
-                                          onPressed: () => Navigator.of(dialogContext)
-                                              .pop(false),
+                                          onPressed: () => Navigator.of(
+                                            dialogContext,
+                                          ).pop(false),
                                           child: Text(context.l10n.cancel),
                                         ),
                                         TextButton(
-                                          onPressed: () => Navigator.of(dialogContext)
-                                              .pop(true),
+                                          onPressed: () => Navigator.of(
+                                            dialogContext,
+                                          ).pop(true),
                                           style: TextButton.styleFrom(
-                                            foregroundColor: Theme.of(context)
-                                                .colorScheme
-                                                .error,
+                                            foregroundColor: Theme.of(
+                                              context,
+                                            ).colorScheme.error,
                                           ),
                                           child: Text(context.l10n.delete),
                                         ),
@@ -99,10 +138,12 @@ class LibraryScreen extends StatelessWidget {
                                   await state.deleteChecklist(checklist.id);
                                 }
                               },
-                              backgroundColor:
-                                  Theme.of(context).colorScheme.errorContainer,
-                              foregroundColor:
-                                  Theme.of(context).colorScheme.onErrorContainer,
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.errorContainer,
+                              foregroundColor: Theme.of(
+                                context,
+                              ).colorScheme.onErrorContainer,
                               label: context.l10n.delete,
                               borderRadius: BorderRadius.circular(24),
                               spacing: 0,
@@ -115,7 +156,8 @@ class LibraryScreen extends StatelessWidget {
                           onTap: () {
                             Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                builder: (_) => RunScreen(checklistId: checklist.id),
+                                builder: (_) =>
+                                    RunScreen(checklistId: checklist.id),
                               ),
                             );
                           },
@@ -127,17 +169,67 @@ class LibraryScreen extends StatelessWidget {
                 onReorder: state.reorderChecklists,
               ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const EditScreen(),
-            ),
-          );
-        },
-        child: const Icon(Icons.add),
+      floatingActionButton: KeyedSubtree(
+        key: OnboardingKeys.libraryCreateButton,
+        child: FloatingActionButton(
+          onPressed: !state.onboardingShowsLibraryFab
+              ? null
+              : _openCreateScreen,
+          child: const Icon(Icons.add),
+        ),
       ),
     );
+  }
+
+  Future<void> _openOnboardingChecklist(String checklistId) async {
+    final state = AppScope.of(context);
+    if (_isOpeningOnboardingChecklist ||
+        !state.onboardingAllowsChecklistOpen(checklistId)) {
+      return;
+    }
+
+    _isOpeningOnboardingChecklist = true;
+    try {
+      await state.handleChecklistOpened(checklistId);
+      if (!mounted || state.onboardingStep != OnboardingStep.checkFirstItem) {
+        return;
+      }
+
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => RunScreen(checklistId: checklistId),
+        ),
+      );
+    } finally {
+      _isOpeningOnboardingChecklist = false;
+    }
+  }
+
+  Future<void> _openCreateScreen() async {
+    final state = AppScope.of(context);
+    if (_isOpeningCreateScreen || !state.onboardingShowsLibraryFab) {
+      return;
+    }
+
+    _isOpeningCreateScreen = true;
+    try {
+      if (state.isOnboardingActive) {
+        await state.handleOnboardingCompleted();
+        if (!mounted || state.isOnboardingActive) {
+          return;
+        }
+      }
+
+      if (!mounted) {
+        return;
+      }
+
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const EditScreen()),
+      );
+    } finally {
+      _isOpeningCreateScreen = false;
+    }
   }
 }
 
@@ -150,7 +242,7 @@ class _ChecklistRow extends StatelessWidget {
 
   final String rowId;
   final String title;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -172,10 +264,7 @@ class _ChecklistRow extends StatelessWidget {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 18,
-              vertical: 20,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
             child: Text(
               title,
               textAlign: TextAlign.center,

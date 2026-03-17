@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:checklist/src/app.dart';
+import 'package:checklist/src/data/app_preferences_repository.dart';
+import 'package:checklist/src/data/checklist_repository.dart';
 import 'package:checklist/src/models/checklist.dart';
 import 'package:checklist/src/models/checklist_item.dart';
 import 'package:checklist/src/models/onboarding_progress.dart';
 import 'package:checklist/src/models/checklist_run.dart';
 import 'package:checklist/src/onboarding/onboarding_keys.dart';
+import 'package:checklist/src/screens/edit_screen.dart';
 import 'package:checklist/src/screens/library_screen.dart';
 import 'package:checklist/src/screens/run_screen.dart';
 import 'package:checklist/src/state/app_state.dart';
@@ -113,6 +118,7 @@ void main() {
     'accessible welcome action keeps navigation and onboarding state in sync',
     (tester) async {
       final semantics = tester.ensureSemantics();
+      final navigatorKey = GlobalKey<NavigatorState>();
       final checklist = Checklist(
         id: 'leave-home',
         title: 'Leave Home',
@@ -123,20 +129,35 @@ void main() {
           updatedAt: DateTime(2026, 3, 16),
         ),
       );
-      final state = AppState.initialForTesting([
-        checklist,
-      ], onboardingProgress: OnboardingProgress.firstLaunch);
+      final gate = Completer<void>();
+      final state = DelayedOverlayActionAppState(
+        checklists: [checklist],
+        onboardingProgress: OnboardingProgress.firstLaunch,
+        checklistOpenGate: gate,
+      );
 
-      await tester.pumpWidget(ChecklistApp(appState: state));
+      await tester.pumpWidget(
+        ChecklistApp(appState: state, navigatorKey: navigatorKey),
+      );
 
       try {
-        tester.semantics.tap(find.semantics.byLabel('Open Leave Home'));
+        final welcomeAction = find.semantics.byLabel('Open Leave Home');
+        tester.semantics.tap(welcomeAction);
+        tester.semantics.tap(welcomeAction);
+        await tester.pump();
+        gate.complete();
         await tester.pumpAndSettle();
 
         expect(find.byType(RunScreen), findsOneWidget);
         expect(find.text('Keys'), findsOneWidget);
         expect(state.onboardingStep, OnboardingStep.checkFirstItem);
         expect(find.text('Start by checking one item.'), findsOneWidget);
+
+        navigatorKey.currentState!.pop();
+        await tester.pumpAndSettle();
+
+        expect(find.byType(RunScreen), findsNothing);
+        expect(find.byType(LibraryScreen), findsOneWidget);
       } finally {
         semantics.dispose();
       }
@@ -294,11 +315,13 @@ void main() {
   );
 
   testWidgets(
-    'accessible back-to-library action returns to the library before completing onboarding',
+    'accessible final action opens the editor and completes onboarding',
     (tester) async {
       final semantics = tester.ensureSemantics();
-      final state = AppState.initialForTesting(
-        [
+      final navigatorKey = GlobalKey<NavigatorState>();
+      final gate = Completer<void>();
+      final state = DelayedOverlayActionAppState(
+        checklists: [
           Checklist(
             id: 'leave-home',
             title: 'Leave Home',
@@ -315,27 +338,40 @@ void main() {
           step: OnboardingStep.backToLibrary,
           hasShownLibraryPrompt: false,
         ),
+        onboardingCompleteGate: gate,
       );
 
       await tester.pumpWidget(
-        ChecklistApp(appState: state, home: const _PushRunOnMount()),
+        ChecklistApp(
+          appState: state,
+          home: const _PushRunOnMount(),
+          navigatorKey: navigatorKey,
+        ),
       );
       await tester.pumpAndSettle();
 
       try {
         expect(find.byType(RunScreen), findsOneWidget);
 
-        tester.semantics.tap(find.semantics.byLabel('Return to library'));
+        final finalAction = find.semantics.byLabel('Create your own checklist');
+        tester.semantics.tap(finalAction);
+        tester.semantics.tap(finalAction);
+        await tester.pump();
+        gate.complete();
         await tester.pumpAndSettle();
 
-        expect(find.byType(RunScreen), findsNothing);
-        expect(find.byType(LibraryScreen), findsOneWidget);
-        expect(find.text('AllCheck'), findsOneWidget);
+        expect(find.byType(EditScreen), findsOneWidget);
         expect(state.isOnboardingActive, isFalse);
         expect(
           find.byKey(const ValueKey<String>('onboarding-overlay')),
           findsNothing,
         );
+
+        navigatorKey.currentState!.pop();
+        await tester.pumpAndSettle();
+
+        expect(find.byType(EditScreen), findsNothing);
+        expect(find.byType(LibraryScreen), findsOneWidget);
       } finally {
         semantics.dispose();
       }
@@ -377,5 +413,38 @@ class _PushRunOnMountState extends State<_PushRunOnMount> {
   @override
   Widget build(BuildContext context) {
     return const LibraryScreen();
+  }
+}
+
+class DelayedOverlayActionAppState extends AppState {
+  DelayedOverlayActionAppState({
+    required super.checklists,
+    required super.onboardingProgress,
+    this.checklistOpenGate,
+    this.onboardingCompleteGate,
+  }) : super(
+         repository: ChecklistRepository.inMemory(checklists),
+         preferencesRepository: AppPreferencesRepository.inMemory(
+           onboardingProgress,
+         ),
+       );
+
+  final Completer<void>? checklistOpenGate;
+  final Completer<void>? onboardingCompleteGate;
+
+  @override
+  Future<void> handleChecklistOpened(String checklistId) async {
+    if (checklistOpenGate != null) {
+      await checklistOpenGate!.future;
+    }
+    await super.handleChecklistOpened(checklistId);
+  }
+
+  @override
+  Future<void> handleOnboardingCompleted() async {
+    if (onboardingCompleteGate != null) {
+      await onboardingCompleteGate!.future;
+    }
+    await super.handleOnboardingCompleted();
   }
 }

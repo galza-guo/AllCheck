@@ -7,6 +7,8 @@ import 'package:share_plus/share_plus.dart';
 import '../app_scope.dart';
 import '../l10n.dart';
 import '../models/checklist.dart';
+import '../models/onboarding_progress.dart';
+import '../onboarding/onboarding_keys.dart';
 import '../shake_reset_controller.dart';
 import 'edit_screen.dart';
 
@@ -35,6 +37,7 @@ class _RunScreenState extends State<RunScreen>
   late final AnimationController _startOverController;
   late final Animation<double> _startOverTurns;
   StreamSubscription<void>? _shakeSubscription;
+  bool _isHandlingStartOver = false;
   bool _isStartOverPromptOpen = false;
   bool _shakeUnavailable = false;
 
@@ -47,15 +50,17 @@ class _RunScreenState extends State<RunScreen>
     );
     _startOverTurns = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween<double>(begin: 0, end: 0.88).chain(
-          CurveTween(curve: Curves.easeOutCubic),
-        ),
+        tween: Tween<double>(
+          begin: 0,
+          end: 0.88,
+        ).chain(CurveTween(curve: Curves.easeOutCubic)),
         weight: 72,
       ),
       TweenSequenceItem(
-        tween: Tween<double>(begin: 0.88, end: 1.0).chain(
-          CurveTween(curve: Curves.elasticOut),
-        ),
+        tween: Tween<double>(
+          begin: 0.88,
+          end: 1.0,
+        ).chain(CurveTween(curve: Curves.elasticOut)),
         weight: 28,
       ),
     ]).animate(_startOverController);
@@ -101,47 +106,52 @@ class _RunScreenState extends State<RunScreen>
     final state = AppScope.of(context);
     final checklist = state.checklistById(widget.checklistId);
     final theme = Theme.of(context);
+    final isOnboardingActive = state.isOnboardingActive;
     final progress = state.progressFor(widget.checklistId);
-    final progressColor =
-        checklist.isReady ? theme.colorScheme.tertiary : theme.colorScheme.primary;
+    final progressColor = checklist.isReady
+        ? theme.colorScheme.tertiary
+        : theme.colorScheme.primary;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(checklist.title),
-        actions: [
-          PopupMenuButton<_RunMenuAction>(
-            icon: const Icon(Icons.more_horiz),
-            onSelected: (action) async {
-              switch (action) {
-                case _RunMenuAction.edit:
-                  final result = await Navigator.of(context).push<EditScreenResult>(
-                    MaterialPageRoute<EditScreenResult>(
-                      builder: (_) => EditScreen(checklistId: checklist.id),
+        actions: isOnboardingActive
+            ? null
+            : [
+                PopupMenuButton<_RunMenuAction>(
+                  icon: const Icon(Icons.more_horiz),
+                  onSelected: (action) async {
+                    switch (action) {
+                      case _RunMenuAction.edit:
+                        final result = await Navigator.of(context)
+                            .push<EditScreenResult>(
+                              MaterialPageRoute<EditScreenResult>(
+                                builder: (_) =>
+                                    EditScreen(checklistId: checklist.id),
+                              ),
+                            );
+                        if (result == EditScreenResult.deleted &&
+                            context.mounted) {
+                          Navigator.of(context).pop();
+                        }
+                      case _RunMenuAction.share:
+                        await SharePlus.instance.share(
+                          ShareParams(text: _buildShareText(checklist)),
+                        );
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: _RunMenuAction.edit,
+                      child: Text(context.l10n.edit),
                     ),
-                  );
-                  if (result == EditScreenResult.deleted && context.mounted) {
-                    Navigator.of(context).pop();
-                  }
-                case _RunMenuAction.share:
-                  await SharePlus.instance.share(
-                    ShareParams(
-                      text: _buildShareText(checklist),
+                    PopupMenuItem(
+                      value: _RunMenuAction.share,
+                      child: Text(context.l10n.share),
                     ),
-                  );
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: _RunMenuAction.edit,
-                child: Text(context.l10n.edit),
-              ),
-              PopupMenuItem(
-                value: _RunMenuAction.share,
-                child: Text(context.l10n.share),
-              ),
-            ],
-          ),
-        ],
+                  ],
+                ),
+              ],
       ),
       body: Column(
         children: [
@@ -149,14 +159,45 @@ class _RunScreenState extends State<RunScreen>
             child: SafeArea(
               bottom: false,
               child: ListView(
+                key: OnboardingKeys.runChecklistArea,
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                 children: [
-                  for (final item in checklist.items) ...[
-                    _ChecklistItemRow(
-                      itemId: item.id,
-                      label: item.label,
-                      checked: state.isItemChecked(widget.checklistId, item.id),
-                      onToggle: () => state.toggleItem(widget.checklistId, item.id),
+                  for (
+                    var index = 0;
+                    index < checklist.items.length;
+                    index += 1
+                  ) ...[
+                    Builder(
+                      builder: (context) {
+                        final item = checklist.items[index];
+                        final row = _ChecklistItemRow(
+                          itemId: item.id,
+                          label: item.label,
+                          checked: state.isItemChecked(
+                            widget.checklistId,
+                            item.id,
+                          ),
+                          onToggle:
+                              state.onboardingAllowsItemTap(
+                                widget.checklistId,
+                                item.id,
+                              )
+                              ? () => state.toggleItem(
+                                  widget.checklistId,
+                                  item.id,
+                                )
+                              : null,
+                        );
+
+                        if (index == 0 && widget.checklistId == 'leave-home') {
+                          return KeyedSubtree(
+                            key: OnboardingKeys.runFirstItemRow,
+                            child: row,
+                          );
+                        }
+
+                        return row;
+                      },
                     ),
                     const SizedBox(height: 12),
                   ],
@@ -171,17 +212,22 @@ class _RunScreenState extends State<RunScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _StartOverIconButton(
-                    turns: _startOverTurns,
-                    onPressed: () => _handleStartOver(checklist.id),
+                  KeyedSubtree(
+                    key: OnboardingKeys.runResetButton,
+                    child: _StartOverIconButton(
+                      turns: _startOverTurns,
+                      onPressed: () => _handleStartOver(checklist.id),
+                    ),
                   ),
                   const SizedBox(height: 10),
                   _BottomLine(
+                    targetKey: OnboardingKeys.runVerdictBar,
                     verdictLabel: checklist.isReady
                         ? context.l10n.readyTo(checklist.actionLabel)
                         : context.l10n.notReadyTo(checklist.actionLabel),
-                    emphasizedLabel:
-                        checklist.isReady ? context.l10n.ready : context.l10n.notReady,
+                    emphasizedLabel: checklist.isReady
+                        ? context.l10n.ready
+                        : context.l10n.notReady,
                     progress: progress,
                     progressColor: progressColor,
                     backgroundColor: theme.colorScheme.surfaceContainerHighest,
@@ -229,19 +275,40 @@ class _RunScreenState extends State<RunScreen>
   }
 
   Future<void> _handleStartOver(String checklistId) async {
-    if (_isStartOverPromptOpen) {
+    if (_isHandlingStartOver || _isStartOverPromptOpen) {
       return;
     }
 
-    _isStartOverPromptOpen = true;
-    final confirmed = await _showStartOverSheet();
-    _isStartOverPromptOpen = false;
-    if (confirmed != true || !mounted) {
-      return;
-    }
+    _isHandlingStartOver = true;
+    final state = AppScope.of(context);
+    final shouldSkipConfirmation =
+        state.isOnboardingActive &&
+        state.onboardingStep == OnboardingStep.resetChecklist &&
+        checklistId == widget.checklistId;
 
-    _startOverController.forward(from: 0);
-    await AppScope.of(context).startOver(checklistId);
+    try {
+      if (!shouldSkipConfirmation) {
+        _isStartOverPromptOpen = true;
+        final confirmed = await _showStartOverSheet();
+        _isStartOverPromptOpen = false;
+        if (confirmed != true || !mounted) {
+          return;
+        }
+      }
+
+      _startOverController.forward(from: 0);
+      await state.startOver(checklistId);
+      if (!mounted) {
+        return;
+      }
+
+      if (shouldSkipConfirmation) {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      _isStartOverPromptOpen = false;
+      _isHandlingStartOver = false;
+    }
   }
 
   Future<bool?> _showStartOverSheet() {
@@ -286,10 +353,7 @@ class _RunScreenState extends State<RunScreen>
 }
 
 class _StartOverIconButton extends StatelessWidget {
-  const _StartOverIconButton({
-    required this.turns,
-    required this.onPressed,
-  });
+  const _StartOverIconButton({required this.turns, required this.onPressed});
 
   final Animation<double> turns;
   final Future<void> Function() onPressed;
@@ -323,10 +387,7 @@ class _StartOverIconButton extends StatelessWidget {
 }
 
 String _buildShareText(Checklist checklist) {
-  final lines = <String>[
-    checklist.title,
-    '',
-  ];
+  final lines = <String>[checklist.title, ''];
 
   for (final item in checklist.items) {
     final checked = checklist.run.checkedItemIds.contains(item.id);
@@ -347,7 +408,7 @@ class _ChecklistItemRow extends StatefulWidget {
   final String itemId;
   final String label;
   final bool checked;
-  final Future<void> Function() onToggle;
+  final Future<void> Function()? onToggle;
 
   @override
   State<_ChecklistItemRow> createState() => _ChecklistItemRowState();
@@ -368,15 +429,17 @@ class _ChecklistItemRowState extends State<_ChecklistItemRow>
     );
     _scaleAnimation = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween<double>(begin: 1, end: 0.985).chain(
-          CurveTween(curve: Curves.easeOut),
-        ),
+        tween: Tween<double>(
+          begin: 1,
+          end: 0.985,
+        ).chain(CurveTween(curve: Curves.easeOut)),
         weight: 40,
       ),
       TweenSequenceItem(
-        tween: Tween<double>(begin: 0.985, end: 1).chain(
-          CurveTween(curve: Curves.elasticOut),
-        ),
+        tween: Tween<double>(
+          begin: 0.985,
+          end: 1,
+        ).chain(CurveTween(curve: Curves.elasticOut)),
         weight: 60,
       ),
     ]).animate(_pressController);
@@ -408,8 +471,12 @@ class _ChecklistItemRowState extends State<_ChecklistItemRow>
   }
 
   Future<void> _handleToggle() async {
+    if (widget.onToggle == null) {
+      return;
+    }
+
     _pressController.forward(from: 0);
-    await widget.onToggle();
+    await widget.onToggle!();
   }
 
   @override
@@ -424,23 +491,23 @@ class _ChecklistItemRowState extends State<_ChecklistItemRow>
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         highlightColor: Colors.transparent,
         hoverColor: Colors.transparent,
-        onTap: _handleToggle,
+        onTap: widget.onToggle == null ? null : _handleToggle,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 14,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
               IgnorePointer(
                 child: Checkbox(
-                  key: ValueKey<String>('checklist-item-checkbox-${widget.itemId}'),
+                  key: ValueKey<String>(
+                    'checklist-item-checkbox-${widget.itemId}',
+                  ),
                   value: widget.checked,
                   onChanged: (_) {},
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  overlayColor:
-                      const WidgetStatePropertyAll(Colors.transparent),
+                  overlayColor: const WidgetStatePropertyAll(
+                    Colors.transparent,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(6),
                   ),
@@ -519,10 +586,7 @@ class _AnimatedChecklistLabel extends StatelessWidget {
 
         return Stack(
           children: [
-            Text(
-              label,
-              style: textStyle,
-            ),
+            Text(label, style: textStyle),
             Positioned(
               left: 0,
               top: lineTop,
@@ -551,6 +615,7 @@ class _AnimatedChecklistLabel extends StatelessWidget {
 
 class _BottomLine extends StatelessWidget {
   const _BottomLine({
+    this.targetKey,
     required this.verdictLabel,
     required this.emphasizedLabel,
     required this.progress,
@@ -560,6 +625,7 @@ class _BottomLine extends StatelessWidget {
     this.onLongPress,
   });
 
+  final Key? targetKey;
   final String verdictLabel;
   final String emphasizedLabel;
   final double progress;
@@ -579,9 +645,7 @@ class _BottomLine extends StatelessWidget {
           text: emphasizedLabel,
           style: baseStyle.copyWith(fontStyle: FontStyle.italic),
         ),
-        TextSpan(
-          text: trailingText,
-        ),
+        TextSpan(text: trailingText),
       ],
     );
 
@@ -598,34 +662,38 @@ class _BottomLine extends StatelessWidget {
         final verdictWidth = painter.width.clamp(140.0, maxWidth);
 
         return Center(
-          child: GestureDetector(
-            key: const ValueKey<String>('run-hidden-reset-area'),
-            behavior: HitTestBehavior.opaque,
-            onLongPress: onLongPress,
-            child: SizedBox(
-              width: verdictWidth,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text.rich(
-                    verdictSpan,
-                    key: const ValueKey<String>('run-verdict'),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: SizedBox(
-                      height: 8,
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(progressColor),
-                        backgroundColor: backgroundColor,
+          child: KeyedSubtree(
+            key: targetKey,
+            child: GestureDetector(
+              key: const ValueKey<String>('run-hidden-reset-area'),
+              behavior: HitTestBehavior.opaque,
+              onLongPress: onLongPress,
+              child: SizedBox(
+                width: verdictWidth,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text.rich(
+                      verdictSpan,
+                      key: const ValueKey<String>('run-verdict'),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: SizedBox(
+                        height: 8,
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            progressColor,
+                          ),
+                          backgroundColor: backgroundColor,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
