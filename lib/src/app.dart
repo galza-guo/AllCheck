@@ -4,18 +4,21 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'app_scope.dart';
 import 'l10n.dart';
 import '../l10n/app_localizations.dart';
+import 'widgets/onboarding_overlay.dart';
 import 'screens/library_screen.dart';
 import 'state/app_state.dart';
 
 class ChecklistApp extends StatelessWidget {
-  const ChecklistApp({
+  ChecklistApp({
     super.key,
     required this.appState,
     this.home,
-  });
+    GlobalKey<NavigatorState>? navigatorKey,
+  }) : navigatorKey = navigatorKey ?? GlobalKey<NavigatorState>();
 
   final AppState appState;
   final Widget? home;
+  final GlobalKey<NavigatorState> navigatorKey;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +28,27 @@ class ChecklistApp extends StatelessWidget {
     return AppScope(
       notifier: appState,
       child: MaterialApp(
+        navigatorKey: navigatorKey,
+        builder: (context, child) {
+          return ListenableBuilder(
+            listenable: appState,
+            child: child ?? const SizedBox.shrink(),
+            builder: (context, child) {
+              return Stack(
+                children: [
+                  child!,
+                  if (appState.isOnboardingActive)
+                    BlockSemantics(
+                      child: OnboardingOverlay(
+                        state: appState,
+                        navigatorKey: navigatorKey,
+                      ),
+                    ),
+                ],
+              );
+            },
+          );
+        },
         onGenerateTitle: (context) => context.l10n.appName,
         debugShowCheckedModeBanner: false,
         localizationsDelegates: const [
