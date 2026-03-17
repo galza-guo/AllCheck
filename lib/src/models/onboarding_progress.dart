@@ -22,9 +22,28 @@ class OnboardingProgress {
     hasShownLibraryPrompt: false,
   );
 
+  static const completed = OnboardingProgress(
+    hasSeenOnboarding: true,
+    step: OnboardingStep.complete,
+    hasShownLibraryPrompt: true,
+  );
+
   final bool hasSeenOnboarding;
   final OnboardingStep step;
   final bool hasShownLibraryPrompt;
+
+  OnboardingProgress copyWith({
+    bool? hasSeenOnboarding,
+    OnboardingStep? step,
+    bool? hasShownLibraryPrompt,
+  }) {
+    return OnboardingProgress(
+      hasSeenOnboarding: hasSeenOnboarding ?? this.hasSeenOnboarding,
+      step: step ?? this.step,
+      hasShownLibraryPrompt:
+          hasShownLibraryPrompt ?? this.hasShownLibraryPrompt,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'hasSeenOnboarding': hasSeenOnboarding,

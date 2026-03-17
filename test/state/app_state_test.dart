@@ -1,6 +1,9 @@
+import 'package:checklist/src/data/app_preferences_repository.dart';
 import 'package:checklist/src/data/checklist_repository.dart';
+import 'package:checklist/src/data/starter_checklists.dart';
 import 'package:checklist/src/models/checklist.dart';
 import 'package:checklist/src/models/checklist_item.dart';
+import 'package:checklist/src/models/onboarding_progress.dart';
 import 'package:checklist/src/models/checklist_run.dart';
 import 'package:checklist/src/state/app_state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,15 +38,85 @@ void main() {
   test('bootstraps starter checklists when storage is empty', () async {
     final state = await AppState.bootstrap(
       repository: ChecklistRepository.inMemory(),
+      preferencesRepository: AppPreferencesRepository.inMemory(),
     );
 
-    expect(state.checklists.map((checklist) => checklist.title), contains('Leave Home'));
-    expect(state.checklists.map((checklist) => checklist.title), contains('Send Email'));
+    expect(
+      state.checklists.map((checklist) => checklist.title),
+      contains('Leave Home'),
+    );
+    expect(
+      state.checklists.map((checklist) => checklist.title),
+      contains('Send Email'),
+    );
     expect(
       state.checklists.map((checklist) => checklist.title),
       contains('Send Document'),
     );
+    expect(state.isOnboardingActive, isTrue);
+    expect(state.onboardingStep, OnboardingStep.welcome);
   });
+
+  test(
+    'completes onboarding when stored checklists do not include Leave Home',
+    () async {
+      final repository = ChecklistRepository.inMemory([
+        starterChecklists()[1],
+        starterChecklists()[2],
+      ]);
+      final preferencesRepository = AppPreferencesRepository.inMemory(
+        OnboardingProgress.firstLaunch,
+      );
+
+      final state = await AppState.bootstrap(
+        repository: repository,
+        preferencesRepository: preferencesRepository,
+      );
+
+      expect(state.isOnboardingActive, isFalse);
+      expect(state.onboardingStep, OnboardingStep.complete);
+      expect(state.onboardingAllowsChecklistOpen('send-email'), isTrue);
+      expect(
+        await preferencesRepository.loadOnboardingProgress(),
+        OnboardingProgress.completed,
+      );
+    },
+  );
+
+  test(
+    'completes onboarding when Leave Home exists but has no items',
+    () async {
+      final repository = ChecklistRepository.inMemory([
+        Checklist(
+          id: 'leave-home',
+          title: 'Leave Home',
+          actionLabel: 'leave home',
+          items: const [],
+          run: ChecklistRun(
+            checkedItemIds: const <String>{},
+            updatedAt: DateTime(2026, 3, 17),
+          ),
+        ),
+        starterChecklists()[1],
+      ]);
+      final preferencesRepository = AppPreferencesRepository.inMemory(
+        OnboardingProgress.firstLaunch,
+      );
+
+      final state = await AppState.bootstrap(
+        repository: repository,
+        preferencesRepository: preferencesRepository,
+      );
+
+      expect(state.isOnboardingActive, isFalse);
+      expect(state.onboardingStep, OnboardingStep.complete);
+      expect(state.onboardingAllowsChecklistOpen('send-email'), isTrue);
+      expect(
+        await preferencesRepository.loadOnboardingProgress(),
+        OnboardingProgress.completed,
+      );
+    },
+  );
 
   test('startOver clears the current run state', () async {
     final checklist = Checklist(
@@ -93,57 +166,318 @@ void main() {
     expect(duplicate.title, 'Send Email Copy');
     expect(duplicate.actionLabel, checklist.actionLabel);
     expect(duplicate.run.checkedItemIds, isEmpty);
-    expect(
-      duplicate.items.map((item) => item.label).toList(),
-      ['Recipient', 'Subject'],
-    );
+    expect(duplicate.items.map((item) => item.label).toList(), [
+      'Recipient',
+      'Subject',
+    ]);
   });
 
-  test('updateChecklist preserves checked items that still match by label', () async {
-    final checklist = Checklist(
-      id: 'send-document',
-      title: 'Send Document',
-      actionLabel: 'send document',
-      items: const [
-        ChecklistItem(id: 'filename', label: 'Correct file name'),
-        ChecklistItem(id: 'comments', label: 'Comments removed'),
-        ChecklistItem(id: 'formatting', label: 'Formatting checked'),
-      ],
-      run: ChecklistRun(
-        checkedItemIds: {'filename', 'comments'},
-        updatedAt: DateTime(2026, 3, 16),
-      ),
-    );
+  test(
+    'updateChecklist preserves checked items that still match by label',
+    () async {
+      final checklist = Checklist(
+        id: 'send-document',
+        title: 'Send Document',
+        actionLabel: 'send document',
+        items: const [
+          ChecklistItem(id: 'filename', label: 'Correct file name'),
+          ChecklistItem(id: 'comments', label: 'Comments removed'),
+          ChecklistItem(id: 'formatting', label: 'Formatting checked'),
+        ],
+        run: ChecklistRun(
+          checkedItemIds: {'filename', 'comments'},
+          updatedAt: DateTime(2026, 3, 16),
+        ),
+      );
 
-    final state = AppState.initialForTesting([checklist]);
+      final state = AppState.initialForTesting([checklist]);
 
-    await state.updateChecklist(
-      checklistId: checklist.id,
-      title: 'Send Document',
-      actionLabel: 'send document',
-      itemLabels: const [
+      await state.updateChecklist(
+        checklistId: checklist.id,
+        title: 'Send Document',
+        actionLabel: 'send document',
+        itemLabels: const [
+          'Correct file name',
+          'Formatting checked',
+          'Footnotes reviewed',
+        ],
+      );
+
+      final updated = state.checklistById(checklist.id);
+
+      expect(updated.items.map((item) => item.label).toList(), [
         'Correct file name',
         'Formatting checked',
         'Footnotes reviewed',
-      ],
+      ]);
+      expect(updated.run.checkedItemIds, hasLength(1));
+      expect(state.progressFor(checklist.id), closeTo(1 / 3, 0.0001));
+      expect(state.verdictFor(checklist.id), 'Not ready to send document');
+      expect(
+        updated.items
+            .where((item) => updated.run.checkedItemIds.contains(item.id))
+            .map((item) => item.label)
+            .toList(),
+        ['Correct file name'],
+      );
+    },
+  );
+
+  test(
+    'only allows opening Leave Home during welcome and persists the transition',
+    () async {
+      final preferencesRepository = AppPreferencesRepository.inMemory();
+      final state = AppState.initialForTesting(
+        starterChecklists(),
+        onboardingProgress: OnboardingProgress.firstLaunch,
+        preferencesRepository: preferencesRepository,
+      );
+
+      expect(state.onboardingAllowsChecklistOpen('leave-home'), isTrue);
+      expect(state.onboardingAllowsChecklistOpen('send-email'), isFalse);
+      expect(state.onboardingShowsLibraryFab, isFalse);
+
+      await state.handleChecklistOpened('send-email');
+
+      expect(state.onboardingStep, OnboardingStep.welcome);
+      expect(
+        await preferencesRepository.loadOnboardingProgress(),
+        OnboardingProgress.firstLaunch,
+      );
+
+      await state.handleChecklistOpened('leave-home');
+
+      expect(state.onboardingStep, OnboardingStep.checkFirstItem);
+      expect(
+        await preferencesRepository.loadOnboardingProgress(),
+        const OnboardingProgress(
+          hasSeenOnboarding: false,
+          step: OnboardingStep.checkFirstItem,
+          hasShownLibraryPrompt: false,
+        ),
+      );
+    },
+  );
+
+  test('advances only on the expected item actions', () async {
+    const checkFirstItemProgress = OnboardingProgress(
+      hasSeenOnboarding: false,
+      step: OnboardingStep.checkFirstItem,
+      hasShownLibraryPrompt: false,
+    );
+    final preferencesRepository = AppPreferencesRepository.inMemory(
+      checkFirstItemProgress,
+    );
+    final leaveHome = starterChecklists().first;
+    final firstItemId = leaveHome.items.first.id;
+    final secondItemId = leaveHome.items[1].id;
+    final state = AppState.initialForTesting(
+      starterChecklists(),
+      onboardingProgress: checkFirstItemProgress,
+      preferencesRepository: preferencesRepository,
     );
 
-    final updated = state.checklistById(checklist.id);
+    expect(state.onboardingAllowsItemTap(leaveHome.id, firstItemId), isTrue);
+    expect(state.onboardingAllowsItemTap(leaveHome.id, secondItemId), isFalse);
 
-    expect(updated.items.map((item) => item.label).toList(), [
-      'Correct file name',
-      'Formatting checked',
-      'Footnotes reviewed',
-    ]);
-    expect(updated.run.checkedItemIds, hasLength(1));
-    expect(state.progressFor(checklist.id), closeTo(1 / 3, 0.0001));
-    expect(state.verdictFor(checklist.id), 'Not ready to send document');
+    await state.toggleItem(leaveHome.id, secondItemId);
+
+    expect(state.onboardingStep, OnboardingStep.checkFirstItem);
     expect(
-      updated.items
-          .where((item) => updated.run.checkedItemIds.contains(item.id))
-          .map((item) => item.label)
-          .toList(),
-      ['Correct file name'],
+      await preferencesRepository.loadOnboardingProgress(),
+      const OnboardingProgress(
+        hasSeenOnboarding: false,
+        step: OnboardingStep.checkFirstItem,
+        hasShownLibraryPrompt: false,
+      ),
+    );
+
+    await state.toggleItem(leaveHome.id, firstItemId);
+
+    expect(state.onboardingStep, OnboardingStep.uncheckFirstItem);
+    expect(
+      await preferencesRepository.loadOnboardingProgress(),
+      const OnboardingProgress(
+        hasSeenOnboarding: false,
+        step: OnboardingStep.uncheckFirstItem,
+        hasShownLibraryPrompt: false,
+      ),
+    );
+
+    await state.toggleItem(leaveHome.id, secondItemId);
+
+    expect(state.onboardingStep, OnboardingStep.uncheckFirstItem);
+
+    await state.toggleItem(leaveHome.id, firstItemId);
+
+    expect(state.onboardingStep, OnboardingStep.finishChecklist);
+    expect(
+      await preferencesRepository.loadOnboardingProgress(),
+      const OnboardingProgress(
+        hasSeenOnboarding: false,
+        step: OnboardingStep.finishChecklist,
+        hasShownLibraryPrompt: false,
+      ),
     );
   });
+
+  test(
+    'blocked onboarding item toggles do not mutate checklist state or persistence',
+    () async {
+      const checkFirstItemProgress = OnboardingProgress(
+        hasSeenOnboarding: false,
+        step: OnboardingStep.checkFirstItem,
+        hasShownLibraryPrompt: false,
+      );
+      final checklists = starterChecklists();
+      final repository = ChecklistRepository.inMemory(checklists);
+      final preferencesRepository = AppPreferencesRepository.inMemory(
+        checkFirstItemProgress,
+      );
+      final leaveHome = checklists.first;
+      final blockedItemId = leaveHome.items[1].id;
+      final state = AppState(
+        repository: repository,
+        preferencesRepository: preferencesRepository,
+        checklists: checklists,
+        onboardingProgress: checkFirstItemProgress,
+      );
+
+      await state.toggleItem(leaveHome.id, blockedItemId);
+
+      expect(state.isItemChecked(leaveHome.id, blockedItemId), isFalse);
+      expect(state.onboardingStep, OnboardingStep.checkFirstItem);
+      expect((await repository.loadAll()).first.run.checkedItemIds, isEmpty);
+    },
+  );
+
+  test(
+    'blocked reset during onboarding does not mutate a non-onboarding checklist',
+    () async {
+      const resetChecklistProgress = OnboardingProgress(
+        hasSeenOnboarding: false,
+        step: OnboardingStep.resetChecklist,
+        hasShownLibraryPrompt: false,
+      );
+      final checklists = starterChecklists();
+      final repository = ChecklistRepository.inMemory([
+        checklists.first,
+        checklists[1].copyWith(
+          run: ChecklistRun(
+            checkedItemIds: {checklists[1].items.first.id},
+            updatedAt: DateTime(2026, 3, 17),
+          ),
+        ),
+        checklists[2],
+      ]);
+      final preferencesRepository = AppPreferencesRepository.inMemory(
+        resetChecklistProgress,
+      );
+      final state = AppState(
+        repository: repository,
+        preferencesRepository: preferencesRepository,
+        checklists: await repository.loadAll(),
+        onboardingProgress: resetChecklistProgress,
+      );
+      final sendEmail = state.checklists.firstWhere(
+        (checklist) => checklist.id == 'send-email',
+      );
+
+      expect(sendEmail.run.checkedItemIds, {sendEmail.items.first.id});
+
+      await state.startOver(sendEmail.id);
+
+      expect(state.checklistById(sendEmail.id).run.checkedItemIds, {
+        sendEmail.items.first.id,
+      });
+      final persisted = await repository.loadAll();
+      final persistedSendEmail = persisted.firstWhere(
+        (checklist) => checklist.id == 'send-email',
+      );
+      expect(persistedSendEmail.run.checkedItemIds, {
+        persistedSendEmail.items.first.id,
+      });
+      expect(state.onboardingStep, OnboardingStep.resetChecklist);
+    },
+  );
+
+  test(
+    'reaching ready, resetting, and completing onboarding persists each step',
+    () async {
+      const finishChecklistProgress = OnboardingProgress(
+        hasSeenOnboarding: false,
+        step: OnboardingStep.finishChecklist,
+        hasShownLibraryPrompt: false,
+      );
+      final preferencesRepository = AppPreferencesRepository.inMemory(
+        finishChecklistProgress,
+      );
+      final leaveHome = starterChecklists().first;
+      final state = AppState.initialForTesting(
+        starterChecklists(),
+        onboardingProgress: finishChecklistProgress,
+        preferencesRepository: preferencesRepository,
+      );
+
+      for (final item in leaveHome.items) {
+        await state.toggleItem(leaveHome.id, item.id);
+      }
+
+      expect(state.onboardingStep, OnboardingStep.readyState);
+      expect(state.onboardingAllowsReset, isFalse);
+      expect(
+        await preferencesRepository.loadOnboardingProgress(),
+        const OnboardingProgress(
+          hasSeenOnboarding: false,
+          step: OnboardingStep.readyState,
+          hasShownLibraryPrompt: false,
+        ),
+      );
+
+      await state.startOver(leaveHome.id);
+
+      expect(state.progressFor(leaveHome.id), 1);
+      expect(state.onboardingStep, OnboardingStep.readyState);
+
+      await state.handleReadyStepAcknowledged();
+
+      expect(state.onboardingStep, OnboardingStep.resetChecklist);
+      expect(state.onboardingAllowsReset, isTrue);
+      expect(
+        await preferencesRepository.loadOnboardingProgress(),
+        const OnboardingProgress(
+          hasSeenOnboarding: false,
+          step: OnboardingStep.resetChecklist,
+          hasShownLibraryPrompt: false,
+        ),
+      );
+
+      await state.startOver(leaveHome.id);
+
+      expect(state.onboardingStep, OnboardingStep.backToLibrary);
+      expect(state.onboardingShowsLibraryFab, isTrue);
+      expect(state.progressFor(leaveHome.id), 0);
+      expect(
+        await preferencesRepository.loadOnboardingProgress(),
+        const OnboardingProgress(
+          hasSeenOnboarding: false,
+          step: OnboardingStep.backToLibrary,
+          hasShownLibraryPrompt: false,
+        ),
+      );
+
+      await state.handleOnboardingCompleted();
+
+      expect(state.isOnboardingActive, isFalse);
+      expect(state.onboardingStep, OnboardingStep.complete);
+      expect(
+        await preferencesRepository.loadOnboardingProgress(),
+        const OnboardingProgress(
+          hasSeenOnboarding: true,
+          step: OnboardingStep.complete,
+          hasShownLibraryPrompt: true,
+        ),
+      );
+    },
+  );
 }
