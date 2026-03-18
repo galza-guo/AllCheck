@@ -5,7 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
-enum HiddenResetMode { auto, shake, longPress }
+export 'models/app_settings.dart' show HiddenResetMode;
 
 class ShakeResetController {
   ShakeResetController({

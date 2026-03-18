@@ -97,6 +97,128 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checklistDuplicated => 'Checklist duplicated';
 
   @override
+  String get settings => 'Settings';
+
+  @override
+  String get settingsPreferences => 'Preferences';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get settingsLanguageDescription =>
+      'Choose the app language or follow the system setting.';
+
+  @override
+  String get settingsLanguageSystem => 'System';
+
+  @override
+  String get settingsLanguageEnglish => 'English';
+
+  @override
+  String get settingsLanguageChinese => '中文';
+
+  @override
+  String get settingsResetBehavior => 'Reset behavior';
+
+  @override
+  String get settingsResetBehaviorDescription =>
+      'Automatic uses shake on supported phones and long press elsewhere.';
+
+  @override
+  String get settingsResetBehaviorAutomatic => 'Automatic';
+
+  @override
+  String get settingsResetBehaviorShake => 'Shake';
+
+  @override
+  String get settingsResetBehaviorLongPress => 'Long press';
+
+  @override
+  String get settingsOnboarding => 'Onboarding';
+
+  @override
+  String get settingsReplayOnboarding => 'Replay onboarding';
+
+  @override
+  String get settingsReplayOnboardingDescription =>
+      'Walk through the starter checklist again.';
+
+  @override
+  String get settingsReplayOnboardingQuestion => 'Replay onboarding?';
+
+  @override
+  String get settingsReplayOnboardingBody =>
+      'This will restart the tutorial. Your checklists stay intact.';
+
+  @override
+  String get settingsReplay => 'Replay';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get settingsAboutDescription =>
+      'Local-first checklists for repeatable routines and ready-or-not decisions.';
+
+  @override
+  String get settingsPrivacyPolicy => 'Privacy Policy';
+
+  @override
+  String get settingsPrivacyPolicyDescription =>
+      'Read how AllCheck handles data and permissions.';
+
+  @override
+  String get settingsSupport => 'Support';
+
+  @override
+  String get settingsSupportDescription =>
+      'Troubleshooting and what to include when you ask for help.';
+
+  @override
+  String get settingsVersion => 'Version';
+
+  @override
+  String get settingsStoredLocally =>
+      'Everything is stored locally on this device.';
+
+  @override
+  String get privacyPolicyStoredLocally =>
+      'All checklist data is stored only on this device.';
+
+  @override
+  String get privacyPolicyNoAccounts =>
+      'AllCheck does not require an account or collect sign-in data.';
+
+  @override
+  String get privacyPolicyNoTracking =>
+      'AllCheck does not include ads, analytics, or third-party tracking.';
+
+  @override
+  String get privacyPolicyMotion =>
+      'Motion access is used only for the optional shake-to-reset gesture on supported iPhones.';
+
+  @override
+  String get privacyPolicySharing =>
+      'Sharing happens only when you choose Share and uses the system share sheet.';
+
+  @override
+  String get supportVersionContext =>
+      'If something feels wrong, include your app version and what you were doing.';
+
+  @override
+  String get supportChecklistContext =>
+      'Describe the checklist you opened and the step that failed.';
+
+  @override
+  String get supportResetContext =>
+      'Mention whether reset was set to Automatic, Shake, or Long press.';
+
+  @override
+  String get supportFlowContext =>
+      'Say whether the issue happened during onboarding, editing, or a normal run.';
+
+  @override
   String get restartTooltip => 'Start over';
 
   @override

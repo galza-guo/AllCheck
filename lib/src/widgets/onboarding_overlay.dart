@@ -345,8 +345,10 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
 
           navigator.push(
             MaterialPageRoute<void>(
-              builder: (_) =>
-                  const RunScreen(checklistId: _onboardingChecklistId),
+              builder: (_) => RunScreen(
+                checklistId: _onboardingChecklistId,
+                hiddenResetMode: widget.state.hiddenResetMode,
+              ),
             ),
           );
         },

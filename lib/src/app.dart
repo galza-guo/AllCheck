@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'about/app_metadata.dart';
 import 'app_scope.dart';
 import 'l10n.dart';
 import '../l10n/app_localizations.dart';
@@ -13,11 +14,13 @@ class ChecklistApp extends StatelessWidget {
     super.key,
     required this.appState,
     this.home,
+    this.appMetadataProvider = const PackageInfoAppMetadataProvider(),
     GlobalKey<NavigatorState>? navigatorKey,
   }) : navigatorKey = navigatorKey ?? GlobalKey<NavigatorState>();
 
   final AppState appState;
   final Widget? home;
+  final AppMetadataProvider appMetadataProvider;
   final GlobalKey<NavigatorState> navigatorKey;
 
   @override
@@ -27,16 +30,16 @@ class ChecklistApp extends StatelessWidget {
 
     return AppScope(
       notifier: appState,
-      child: MaterialApp(
-        navigatorKey: navigatorKey,
-        builder: (context, child) {
-          return ListenableBuilder(
-            listenable: appState,
-            child: child ?? const SizedBox.shrink(),
+      child: ListenableBuilder(
+        listenable: appState,
+        builder: (context, _) {
+          return MaterialApp(
+            navigatorKey: navigatorKey,
+            locale: appState.locale,
             builder: (context, child) {
               return Stack(
                 children: [
-                  child!,
+                  child ?? const SizedBox.shrink(),
                   if (appState.isOnboardingActive)
                     BlockSemantics(
                       child: OnboardingOverlay(
@@ -47,46 +50,48 @@ class ChecklistApp extends StatelessWidget {
                 ],
               );
             },
+            onGenerateTitle: (context) => context.l10n.appName,
+            debugShowCheckedModeBanner: false,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: ThemeData(
+              useMaterial3: true,
+              colorScheme: ColorScheme.fromSeed(
+                seedColor: seedColor,
+                surface: Colors.white,
+              ),
+              scaffoldBackgroundColor: canvasColor,
+              appBarTheme: const AppBarTheme(
+                backgroundColor: canvasColor,
+                surfaceTintColor: Colors.transparent,
+              ),
+              cardTheme: CardThemeData(
+                elevation: 0,
+                color: Colors.white,
+                margin: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+              ),
+              inputDecorationTheme: InputDecorationTheme(
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            home:
+                home ??
+                LibraryScreen(appMetadataProvider: appMetadataProvider),
           );
         },
-        onGenerateTitle: (context) => context.l10n.appName,
-        debugShowCheckedModeBanner: false,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: seedColor,
-            surface: Colors.white,
-          ),
-          scaffoldBackgroundColor: canvasColor,
-          appBarTheme: const AppBarTheme(
-            backgroundColor: canvasColor,
-            surfaceTintColor: Colors.transparent,
-          ),
-          cardTheme: CardThemeData(
-            elevation: 0,
-            color: Colors.white,
-            margin: EdgeInsets.zero,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
-            ),
-          ),
-          inputDecorationTheme: InputDecorationTheme(
-            filled: true,
-            fillColor: Colors.white,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide.none,
-            ),
-          ),
-        ),
-        home: home ?? const LibraryScreen(),
       ),
     );
   }
