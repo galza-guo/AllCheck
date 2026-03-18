@@ -6,6 +6,8 @@ enum OnboardingStep {
   readyState,
   resetChecklist,
   backToLibrary,
+  createChecklist,
+  editorCompletion,
   complete,
 }
 

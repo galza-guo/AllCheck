@@ -455,7 +455,7 @@ void main() {
       await state.startOver(leaveHome.id);
 
       expect(state.onboardingStep, OnboardingStep.backToLibrary);
-      expect(state.onboardingShowsLibraryFab, isTrue);
+      expect(state.onboardingShowsLibraryFab, isFalse);
       expect(state.progressFor(leaveHome.id), 0);
       expect(
         await preferencesRepository.loadOnboardingProgress(),
@@ -463,6 +463,32 @@ void main() {
           hasSeenOnboarding: false,
           step: OnboardingStep.backToLibrary,
           hasShownLibraryPrompt: false,
+        ),
+      );
+
+      await state.handleLibraryReturnShown();
+
+      expect(state.onboardingStep, OnboardingStep.createChecklist);
+      expect(state.onboardingShowsLibraryFab, isTrue);
+      expect(
+        await preferencesRepository.loadOnboardingProgress(),
+        const OnboardingProgress(
+          hasSeenOnboarding: false,
+          step: OnboardingStep.createChecklist,
+          hasShownLibraryPrompt: true,
+        ),
+      );
+
+      await state.handleCreateChecklistOpened();
+
+      expect(state.onboardingStep, OnboardingStep.editorCompletion);
+      expect(state.onboardingShowsLibraryFab, isFalse);
+      expect(
+        await preferencesRepository.loadOnboardingProgress(),
+        const OnboardingProgress(
+          hasSeenOnboarding: false,
+          step: OnboardingStep.editorCompletion,
+          hasShownLibraryPrompt: true,
         ),
       );
 
@@ -477,6 +503,30 @@ void main() {
           step: OnboardingStep.complete,
           hasShownLibraryPrompt: true,
         ),
+      );
+    },
+  );
+
+  test(
+    'ignores refined end-of-flow transitions when called from the wrong step',
+    () async {
+      final preferencesRepository = AppPreferencesRepository.inMemory(
+        OnboardingProgress.firstLaunch,
+      );
+      final state = AppState.initialForTesting(
+        starterChecklists(),
+        onboardingProgress: OnboardingProgress.firstLaunch,
+        preferencesRepository: preferencesRepository,
+      );
+
+      await state.handleLibraryReturnShown();
+      await state.handleCreateChecklistOpened();
+      await state.handleOnboardingCompleted();
+
+      expect(state.onboardingStep, OnboardingStep.welcome);
+      expect(
+        await preferencesRepository.loadOnboardingProgress(),
+        OnboardingProgress.firstLaunch,
       );
     },
   );

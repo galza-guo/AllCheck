@@ -141,7 +141,7 @@ class AppState extends ChangeNotifier {
       !isOnboardingActive || onboardingStep == OnboardingStep.resetChecklist;
 
   bool get onboardingShowsLibraryFab =>
-      !isOnboardingActive || onboardingStep == OnboardingStep.backToLibrary;
+      !isOnboardingActive || onboardingStep == OnboardingStep.createChecklist;
 
   Checklist checklistById(String checklistId) {
     return _checklists.firstWhere((checklist) => checklist.id == checklistId);
@@ -254,8 +254,31 @@ class AppState extends ChangeNotifier {
     );
   }
 
-  Future<void> handleOnboardingCompleted() async {
+  Future<void> handleLibraryReturnShown() async {
     if (onboardingStep != OnboardingStep.backToLibrary) {
+      return;
+    }
+
+    await _setOnboardingProgress(
+      _onboardingProgress.copyWith(
+        step: OnboardingStep.createChecklist,
+        hasShownLibraryPrompt: true,
+      ),
+    );
+  }
+
+  Future<void> handleCreateChecklistOpened() async {
+    if (onboardingStep != OnboardingStep.createChecklist) {
+      return;
+    }
+
+    await _setOnboardingProgress(
+      _onboardingProgress.copyWith(step: OnboardingStep.editorCompletion),
+    );
+  }
+
+  Future<void> handleOnboardingCompleted() async {
+    if (onboardingStep != OnboardingStep.editorCompletion) {
       return;
     }
 
