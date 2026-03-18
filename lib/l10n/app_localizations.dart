@@ -293,7 +293,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingWelcome.
   ///
   /// In en, this message translates to:
-  /// **'Welcome. Let\'s walk through one example so you can see how this works.'**
+  /// **'Tap Leave Home.'**
   String get onboardingWelcome;
 
   /// No description provided for @onboardingFirstCheck.
@@ -317,7 +317,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingReadyState.
   ///
   /// In en, this message translates to:
-  /// **'Nice. When everything is checked, you\'re Ready to Go!'**
+  /// **'You\'re ready to leave home.'**
   String get onboardingReadyState;
 
   /// No description provided for @onboardingResetInstruction.
@@ -325,6 +325,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Want to begin again? Shake your phone or tap the Reset button to Start Over.'**
   String get onboardingResetInstruction;
+
+  /// No description provided for @onboardingBackToLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to your checklists.'**
+  String get onboardingBackToLibrary;
+
+  /// No description provided for @onboardingCreatePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Now make your own.'**
+  String get onboardingCreatePrompt;
+
+  /// No description provided for @onboardingFinalFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all set.'**
+  String get onboardingFinalFinish;
 
   /// No description provided for @onboardingFinalPrompt.
   ///

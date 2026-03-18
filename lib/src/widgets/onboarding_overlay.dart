@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -23,15 +25,43 @@ class OnboardingOverlay extends StatefulWidget {
   State<OnboardingOverlay> createState() => _OnboardingOverlayState();
 }
 
-class _OnboardingOverlayState extends State<OnboardingOverlay> {
+class _OnboardingOverlayState extends State<OnboardingOverlay>
+    with SingleTickerProviderStateMixin {
   static const _onboardingChecklistId = 'leave-home';
+  static const _backToLibraryDuration = Duration(milliseconds: 900);
+  static const _editorCompletionFadeDuration = Duration(milliseconds: 2000);
   bool _isRefreshScheduled = false;
   bool _isActivatingSemanticAction = false;
+  OnboardingStep? _lastHandledStep;
+  Timer? _autoAdvanceTimer;
+  late final AnimationController _fadeOutController;
+  late final Animation<double> _overlayOpacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _fadeOutController = AnimationController(
+      vsync: this,
+      duration: _editorCompletionFadeDuration,
+    );
+    _overlayOpacity = Tween<double>(
+      begin: 1,
+      end: 0,
+    ).animate(_fadeOutController);
+  }
+
+  @override
+  void dispose() {
+    _autoAdvanceTimer?.cancel();
+    _fadeOutController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        _syncTimedStepBehavior(widget.state.onboardingStep);
         final l10n = context.l10n;
         final overlayContent = _contentFor(widget.state.onboardingStep, l10n);
         final semanticAction = _semanticActionForCurrentStep(l10n);
@@ -41,83 +71,88 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
         );
         _scheduleRefreshIfNeeded(spotlightRect);
 
-        return Stack(
-          key: const ValueKey<String>('onboarding-overlay'),
-          children: [
-            Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  painter: _OnboardingScrimPainter(
-                    spotlightRect: spotlightRect,
+        return FadeTransition(
+          opacity: _overlayOpacity,
+          child: Stack(
+            key: const ValueKey<String>('onboarding-overlay'),
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _OnboardingScrimPainter(
+                      spotlightRect: spotlightRect,
+                    ),
                   ),
                 ),
               ),
-            ),
-            ..._buildInteractionBlockers(
-              bounds: Offset.zero & constraints.biggest,
-              spotlightRect: spotlightRect,
-            ),
-            SafeArea(
-              child: Align(
-                alignment:
-                    spotlightRect != null && spotlightRect.center.dy > 320
-                    ? Alignment.topCenter
-                    : Alignment.bottomCenter,
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFDF8EE),
-                          borderRadius: BorderRadius.circular(28),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x2A000000),
-                              blurRadius: 28,
-                              offset: Offset(0, 14),
-                            ),
-                          ],
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                overlayContent.message,
-                                style: Theme.of(context).textTheme.titleLarge
-                                    ?.copyWith(
-                                      color: const Color(0xFF25321C),
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.25,
-                                    ),
+              ..._buildInteractionBlockers(
+                bounds: Offset.zero & constraints.biggest,
+                spotlightRect: spotlightRect,
+              ),
+              SafeArea(
+                child: CustomSingleChildLayout(
+                  delegate: _MessageBoxLayoutDelegate(
+                    bounds: Offset.zero & constraints.biggest,
+                    targetRect: spotlightRect,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: Material(
+                        key: const ValueKey<String>('onboarding-message-box'),
+                        color: Colors.transparent,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFDF8EE),
+                            borderRadius: BorderRadius.circular(28),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x2A000000),
+                                blurRadius: 28,
+                                offset: Offset(0, 14),
                               ),
-                              if (overlayContent.showsContinueButton) ...[
-                                const SizedBox(height: 18),
-                                FilledButton(
-                                  onPressed:
-                                      widget.state.handleReadyStepAcknowledged,
-                                  child: Text(l10n.onboardingReadyContinue),
-                                ),
-                              ],
-                              if (semanticAction != null &&
-                                  !overlayContent.showsContinueButton)
-                                Semantics(
-                                  container: true,
-                                  button: true,
-                                  label: semanticAction.label,
-                                  onTap: () async {
-                                    await _activateSemanticAction(
-                                      semanticAction,
-                                    );
-                                  },
-                                  child: const SizedBox.square(dimension: 1),
-                                ),
                             ],
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  overlayContent.message,
+                                  style: Theme.of(context).textTheme.titleLarge
+                                      ?.copyWith(
+                                        color: const Color(0xFF25321C),
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.25,
+                                      ),
+                                ),
+                                if (overlayContent.showsContinueButton) ...[
+                                  const SizedBox(height: 18),
+                                  FilledButton(
+                                    onPressed: widget
+                                        .state
+                                        .handleReadyStepAcknowledged,
+                                    child: Text(l10n.onboardingReadyContinue),
+                                  ),
+                                ],
+                                if (semanticAction != null &&
+                                    !overlayContent.showsContinueButton)
+                                  Semantics(
+                                    container: true,
+                                    button: true,
+                                    label: semanticAction.label,
+                                    onTap: () async {
+                                      await _activateSemanticAction(
+                                        semanticAction,
+                                      );
+                                    },
+                                    child: const SizedBox.square(dimension: 1),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -125,8 +160,8 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -140,7 +175,9 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
       OnboardingStep.finishChecklist => OnboardingKeys.runChecklistArea,
       OnboardingStep.readyState => OnboardingKeys.runVerdictBar,
       OnboardingStep.resetChecklist => OnboardingKeys.runResetButton,
-      OnboardingStep.backToLibrary => OnboardingKeys.libraryCreateButton,
+      OnboardingStep.backToLibrary => null,
+      OnboardingStep.createChecklist => OnboardingKeys.libraryCreateButton,
+      OnboardingStep.editorCompletion => null,
       OnboardingStep.complete => null,
     };
 
@@ -184,6 +221,39 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
       _isRefreshScheduled = false;
       setState(() {});
     });
+  }
+
+  void _syncTimedStepBehavior(OnboardingStep step) {
+    if (_lastHandledStep == step) {
+      return;
+    }
+
+    _lastHandledStep = step;
+    _autoAdvanceTimer?.cancel();
+    _fadeOutController.stop();
+    _fadeOutController.value = 0;
+
+    switch (step) {
+      case OnboardingStep.backToLibrary:
+        _autoAdvanceTimer = Timer(_backToLibraryDuration, () async {
+          if (!mounted) {
+            return;
+          }
+
+          await widget.state.handleLibraryReturnShown();
+        });
+      case OnboardingStep.editorCompletion:
+        _fadeOutController.forward(from: 0);
+        _autoAdvanceTimer = Timer(_editorCompletionFadeDuration, () async {
+          if (!mounted) {
+            return;
+          }
+
+          await widget.state.handleOnboardingCompleted();
+        });
+      default:
+        break;
+    }
   }
 
   Future<void> _activateSemanticAction(_SemanticStepAction action) async {
@@ -278,7 +348,7 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
           navigator.popUntil((route) => route.isFirst);
         },
       ),
-      OnboardingStep.backToLibrary => _SemanticStepAction(
+      OnboardingStep.createChecklist => _SemanticStepAction(
         label: l10n.onboardingAccessibleCreateAction,
         onActivate: () async {
           if (!widget.state.onboardingShowsLibraryFab) {
@@ -290,9 +360,8 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
             return;
           }
 
-          navigator.popUntil((route) => route.isFirst);
-          await widget.state.handleOnboardingCompleted();
-          if (!navigator.mounted || widget.state.isOnboardingActive) {
+          await widget.state.handleCreateChecklistOpened();
+          if (widget.state.onboardingStep != OnboardingStep.editorCompletion) {
             return;
           }
 
@@ -319,10 +388,6 @@ class _OnboardingOverlayState extends State<OnboardingOverlay> {
     required Rect bounds,
     required Rect? spotlightRect,
   }) {
-    if (widget.state.onboardingStep == OnboardingStep.backToLibrary) {
-      return const [];
-    }
-
     if (spotlightRect == null) {
       return const [Positioned.fill(child: _InteractionBlocker())];
     }
@@ -377,6 +442,63 @@ class _InteractionBlocker extends StatelessWidget {
   }
 }
 
+class _MessageBoxLayoutDelegate extends SingleChildLayoutDelegate {
+  const _MessageBoxLayoutDelegate({
+    required this.bounds,
+    required this.targetRect,
+  });
+
+  static const _safePadding = 24.0;
+  static const _gap = 16.0;
+
+  final Rect bounds;
+  final Rect? targetRect;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    return BoxConstraints.loose(
+      Size(
+        constraints.maxWidth - (_safePadding * 2),
+        constraints.maxHeight - (_safePadding * 2),
+      ),
+    );
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    if (targetRect == null) {
+      return Offset(
+        ((size.width - childSize.width) / 2).clamp(
+          _safePadding,
+          size.width - childSize.width - _safePadding,
+        ),
+        size.height - childSize.height - _safePadding,
+      );
+    }
+
+    final left = (targetRect!.center.dx - (childSize.width / 2)).clamp(
+      _safePadding,
+      size.width - childSize.width - _safePadding,
+    );
+    final hasRoomBelow =
+        targetRect!.bottom + _gap + childSize.height <=
+        size.height - _safePadding;
+    final top = hasRoomBelow
+        ? targetRect!.bottom + _gap
+        : (targetRect!.top - childSize.height - _gap).clamp(
+            _safePadding,
+            size.height - childSize.height - _safePadding,
+          );
+
+    return Offset(left, top);
+  }
+
+  @override
+  bool shouldRelayout(covariant _MessageBoxLayoutDelegate oldDelegate) {
+    return oldDelegate.bounds != bounds || oldDelegate.targetRect != targetRect;
+  }
+}
+
 class _SemanticStepAction {
   const _SemanticStepAction({required this.label, required this.onActivate});
 
@@ -414,7 +536,13 @@ _OverlayContent _contentFor(OnboardingStep step, AppLocalizations l10n) {
       message: l10n.onboardingResetInstruction,
     ),
     OnboardingStep.backToLibrary => _OverlayContent(
-      message: l10n.onboardingFinalPrompt,
+      message: l10n.onboardingBackToLibrary,
+    ),
+    OnboardingStep.createChecklist => _OverlayContent(
+      message: l10n.onboardingCreatePrompt,
+    ),
+    OnboardingStep.editorCompletion => _OverlayContent(
+      message: l10n.onboardingFinalFinish,
     ),
     OnboardingStep.complete => const _OverlayContent(message: ''),
   };

@@ -22,10 +22,11 @@ void main() {
     final english = lookupAppLocalizations(const Locale('en'));
     final chinese = lookupAppLocalizations(const Locale('zh'));
 
-    expect(
-      english.onboardingWelcome,
-      "Welcome. Let's walk through one example so you can see how this works.",
-    );
+    expect(english.onboardingWelcome, 'Tap Leave Home.');
+    expect(english.onboardingReadyState, "You're ready to leave home.");
+    expect(english.onboardingBackToLibrary, 'Back to your checklists.');
+    expect(english.onboardingCreatePrompt, 'Now make your own.');
+    expect(english.onboardingFinalFinish, "You're all set.");
     expect(english.onboardingAccessibleWelcomeAction, 'Open Leave Home');
     expect(chinese.onboardingReadyContinue, '继续');
     expect(chinese.onboardingAccessibleCreateAction, '创建你自己的清单');
@@ -55,17 +56,47 @@ void main() {
     expect(find.text('Leave Home'), findsOneWidget);
     expect(find.byIcon(Icons.add), findsOneWidget);
     expect(find.text('New checklist'), findsNothing);
-    expect(
-      find.text(
-        "Welcome. Let's walk through one example so you can see how this works.",
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Tap Leave Home.'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('onboarding-overlay')),
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'automatically advances from the library return confirmation to the create step',
+    (tester) async {
+      final state = AppState.initialForTesting(
+        [
+          Checklist(
+            id: 'leave-home',
+            title: 'Leave Home',
+            actionLabel: 'leave home',
+            items: const [ChecklistItem(id: 'keys', label: 'Keys')],
+            run: ChecklistRun(
+              checkedItemIds: const <String>{},
+              updatedAt: DateTime(2026, 3, 16),
+            ),
+          ),
+        ],
+        onboardingProgress: const OnboardingProgress(
+          hasSeenOnboarding: false,
+          step: OnboardingStep.backToLibrary,
+          hasShownLibraryPrompt: false,
+        ),
+      );
+
+      await tester.pumpWidget(ChecklistApp(appState: state));
+
+      expect(find.text('Back to your checklists.'), findsOneWidget);
+      expect(state.onboardingStep, OnboardingStep.backToLibrary);
+
+      await tester.pump(const Duration(milliseconds: 900));
+
+      expect(state.onboardingStep, OnboardingStep.createChecklist);
+      expect(find.text('Now make your own.'), findsOneWidget);
+    },
+  );
 
   testWidgets('overlay reacts when onboarding progress changes', (
     tester,
@@ -86,30 +117,20 @@ void main() {
 
     await tester.pumpWidget(ChecklistApp(appState: state));
 
-    expect(
-      find.text(
-        "Welcome. Let's walk through one example so you can see how this works.",
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Tap Leave Home.'), findsOneWidget);
 
     await state.handleChecklistOpened(checklist.id);
     await tester.pump();
 
-    expect(
-      find.text(
-        "Welcome. Let's walk through one example so you can see how this works.",
-      ),
-      findsNothing,
-    );
+    expect(find.text('Tap Leave Home.'), findsNothing);
     expect(find.text('Start by checking one item.'), findsOneWidget);
 
     final completedState = AppState.initialForTesting(
       [checklist],
       onboardingProgress: const OnboardingProgress(
         hasSeenOnboarding: false,
-        step: OnboardingStep.backToLibrary,
-        hasShownLibraryPrompt: false,
+        step: OnboardingStep.editorCompletion,
+        hasShownLibraryPrompt: true,
       ),
     );
 
@@ -118,14 +139,15 @@ void main() {
       find.byKey(const ValueKey<String>('onboarding-overlay')),
       findsOneWidget,
     );
+    expect(find.text("You're all set."), findsOneWidget);
 
-    await completedState.handleOnboardingCompleted();
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 2100));
 
     expect(
       find.byKey(const ValueKey<String>('onboarding-overlay')),
       findsNothing,
     );
+    expect(completedState.isOnboardingActive, isFalse);
   });
 
   testWidgets(
@@ -236,6 +258,17 @@ void main() {
         ),
       );
 
+      final messageBox = find.byKey(
+        const ValueKey<String>('onboarding-message-box'),
+      );
+      final targetRect = tester.getRect(
+        find.byKey(OnboardingKeys.libraryLeaveHomeRow),
+      );
+      final messageRect = tester.getRect(messageBox);
+      final verticalGap = (messageRect.top - targetRect.bottom).abs();
+
+      expect(verticalGap, lessThan(140));
+
       await tester.tap(find.byKey(OnboardingKeys.libraryLeaveHomeRow));
       await tester.pump();
 
@@ -306,12 +339,7 @@ void main() {
       );
 
       try {
-        expect(
-          find.bySemanticsLabel(
-            "Welcome. Let's walk through one example so you can see how this works.",
-          ),
-          findsOneWidget,
-        );
+        expect(find.bySemanticsLabel('Tap Leave Home.'), findsOneWidget);
         expect(find.bySemanticsLabel('Highlighted target'), findsNothing);
         expect(find.bySemanticsLabel('Blocked semantics target'), findsNothing);
         final accessibleAction = find.bySemanticsLabel('Open Leave Home');
@@ -329,13 +357,12 @@ void main() {
   );
 
   testWidgets(
-    'accessible final action opens the editor and completes onboarding',
+    'accessible create action opens the editor and then the final step auto-completes',
     (tester) async {
       final semantics = tester.ensureSemantics();
       final navigatorKey = GlobalKey<NavigatorState>();
-      final gate = Completer<void>();
-      final state = DelayedOverlayActionAppState(
-        checklists: [
+      final state = AppState.initialForTesting(
+        [
           Checklist(
             id: 'leave-home',
             title: 'Leave Home',
@@ -349,29 +376,19 @@ void main() {
         ],
         onboardingProgress: const OnboardingProgress(
           hasSeenOnboarding: false,
-          step: OnboardingStep.backToLibrary,
-          hasShownLibraryPrompt: false,
+          step: OnboardingStep.createChecklist,
+          hasShownLibraryPrompt: true,
         ),
-        onboardingCompleteGate: gate,
       );
 
       await tester.pumpWidget(
-        ChecklistApp(
-          appState: state,
-          home: const _PushRunOnMount(),
-          navigatorKey: navigatorKey,
-        ),
+        ChecklistApp(appState: state, navigatorKey: navigatorKey),
       );
       await tester.pumpAndSettle();
 
       try {
-        expect(find.byType(RunScreen), findsOneWidget);
-
         final finalAction = find.semantics.byLabel('Create your own checklist');
         tester.semantics.tap(finalAction);
-        tester.semantics.tap(finalAction);
-        await tester.pump();
-        gate.complete();
         await tester.pumpAndSettle();
 
         expect(find.byType(EditScreen), findsOneWidget);

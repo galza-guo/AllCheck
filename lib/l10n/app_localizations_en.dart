@@ -106,8 +106,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeItemTooltip => 'Remove item';
 
   @override
-  String get onboardingWelcome =>
-      'Welcome. Let\'s walk through one example so you can see how this works.';
+  String get onboardingWelcome => 'Tap Leave Home.';
 
   @override
   String get onboardingFirstCheck => 'Start by checking one item.';
@@ -120,12 +119,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingFinishList => 'Check the rest of the list.';
 
   @override
-  String get onboardingReadyState =>
-      'Nice. When everything is checked, you\'re Ready to Go!';
+  String get onboardingReadyState => 'You\'re ready to leave home.';
 
   @override
   String get onboardingResetInstruction =>
       'Want to begin again? Shake your phone or tap the Reset button to Start Over.';
+
+  @override
+  String get onboardingBackToLibrary => 'Back to your checklists.';
+
+  @override
+  String get onboardingCreatePrompt => 'Now make your own.';
+
+  @override
+  String get onboardingFinalFinish => 'You\'re all set.';
 
   @override
   String get onboardingFinalPrompt =>
