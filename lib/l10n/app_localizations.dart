@@ -272,6 +272,216 @@ abstract class AppLocalizations {
   /// **'Checklist duplicated'**
   String get checklistDuplicated;
 
+  /// No description provided for @settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// No description provided for @settingsPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get settingsPreferences;
+
+  /// No description provided for @settingsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguage;
+
+  /// No description provided for @settingsLanguageDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the app language or follow the system setting.'**
+  String get settingsLanguageDescription;
+
+  /// No description provided for @settingsLanguageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get settingsLanguageSystem;
+
+  /// No description provided for @settingsLanguageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get settingsLanguageEnglish;
+
+  /// No description provided for @settingsLanguageChinese.
+  ///
+  /// In en, this message translates to:
+  /// **'中文'**
+  String get settingsLanguageChinese;
+
+  /// No description provided for @settingsResetBehavior.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset behavior'**
+  String get settingsResetBehavior;
+
+  /// No description provided for @settingsResetBehaviorDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic uses shake on supported phones and long press elsewhere.'**
+  String get settingsResetBehaviorDescription;
+
+  /// No description provided for @settingsResetBehaviorAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get settingsResetBehaviorAutomatic;
+
+  /// No description provided for @settingsResetBehaviorShake.
+  ///
+  /// In en, this message translates to:
+  /// **'Shake'**
+  String get settingsResetBehaviorShake;
+
+  /// No description provided for @settingsResetBehaviorLongPress.
+  ///
+  /// In en, this message translates to:
+  /// **'Long press'**
+  String get settingsResetBehaviorLongPress;
+
+  /// No description provided for @settingsOnboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Onboarding'**
+  String get settingsOnboarding;
+
+  /// No description provided for @settingsReplayOnboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay onboarding'**
+  String get settingsReplayOnboarding;
+
+  /// No description provided for @settingsReplayOnboardingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk through the starter checklist again.'**
+  String get settingsReplayOnboardingDescription;
+
+  /// No description provided for @settingsReplayOnboardingQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay onboarding?'**
+  String get settingsReplayOnboardingQuestion;
+
+  /// No description provided for @settingsReplayOnboardingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will restart the tutorial. Your checklists stay intact.'**
+  String get settingsReplayOnboardingBody;
+
+  /// No description provided for @settingsReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay'**
+  String get settingsReplay;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// No description provided for @settingsAboutDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Local-first checklists for repeatable routines and ready-or-not decisions.'**
+  String get settingsAboutDescription;
+
+  /// No description provided for @settingsPrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get settingsPrivacyPolicy;
+
+  /// No description provided for @settingsPrivacyPolicyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Read how AllCheck handles data and permissions.'**
+  String get settingsPrivacyPolicyDescription;
+
+  /// No description provided for @settingsSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get settingsSupport;
+
+  /// No description provided for @settingsSupportDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Troubleshooting and what to include when you ask for help.'**
+  String get settingsSupportDescription;
+
+  /// No description provided for @settingsVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get settingsVersion;
+
+  /// No description provided for @settingsStoredLocally.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is stored locally on this device.'**
+  String get settingsStoredLocally;
+
+  /// No description provided for @privacyPolicyStoredLocally.
+  ///
+  /// In en, this message translates to:
+  /// **'All checklist data is stored only on this device.'**
+  String get privacyPolicyStoredLocally;
+
+  /// No description provided for @privacyPolicyNoAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'AllCheck does not require an account or collect sign-in data.'**
+  String get privacyPolicyNoAccounts;
+
+  /// No description provided for @privacyPolicyNoTracking.
+  ///
+  /// In en, this message translates to:
+  /// **'AllCheck does not include ads, analytics, or third-party tracking.'**
+  String get privacyPolicyNoTracking;
+
+  /// No description provided for @privacyPolicyMotion.
+  ///
+  /// In en, this message translates to:
+  /// **'Motion access is used only for the optional shake-to-reset gesture on supported iPhones.'**
+  String get privacyPolicyMotion;
+
+  /// No description provided for @privacyPolicySharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing happens only when you choose Share and uses the system share sheet.'**
+  String get privacyPolicySharing;
+
+  /// No description provided for @supportVersionContext.
+  ///
+  /// In en, this message translates to:
+  /// **'If something feels wrong, include your app version and what you were doing.'**
+  String get supportVersionContext;
+
+  /// No description provided for @supportChecklistContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the checklist you opened and the step that failed.'**
+  String get supportChecklistContext;
+
+  /// No description provided for @supportResetContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Mention whether reset was set to Automatic, Shake, or Long press.'**
+  String get supportResetContext;
+
+  /// No description provided for @supportFlowContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Say whether the issue happened during onboarding, editing, or a normal run.'**
+  String get supportFlowContext;
+
   /// No description provided for @restartTooltip.
   ///
   /// In en, this message translates to:
@@ -293,7 +503,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingWelcome.
   ///
   /// In en, this message translates to:
-  /// **'Tap Leave Home.'**
+  /// **'Welcome to AllCheck. Tap Leave Home to try your first checklist.'**
   String get onboardingWelcome;
 
   /// No description provided for @onboardingFirstCheck.
@@ -341,7 +551,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingFinalFinish.
   ///
   /// In en, this message translates to:
-  /// **'You\'re all set.'**
+  /// **'You\'re all set!'**
   String get onboardingFinalFinish;
 
   /// No description provided for @onboardingFinalPrompt.

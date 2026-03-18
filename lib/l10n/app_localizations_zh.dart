@@ -96,6 +96,111 @@ class AppLocalizationsZh extends AppLocalizations {
   String get checklistDuplicated => '已复制清单';
 
   @override
+  String get settings => '设置';
+
+  @override
+  String get settingsPreferences => '偏好';
+
+  @override
+  String get settingsLanguage => '语言';
+
+  @override
+  String get settingsLanguageDescription => '选择应用语言，或跟随系统设置。';
+
+  @override
+  String get settingsLanguageSystem => '跟随系统';
+
+  @override
+  String get settingsLanguageEnglish => 'English';
+
+  @override
+  String get settingsLanguageChinese => '中文';
+
+  @override
+  String get settingsResetBehavior => '重置方式';
+
+  @override
+  String get settingsResetBehaviorDescription => '自动模式会在支持的手机上使用摇一摇，其他设备上改为长按。';
+
+  @override
+  String get settingsResetBehaviorAutomatic => '自动';
+
+  @override
+  String get settingsResetBehaviorShake => '摇一摇';
+
+  @override
+  String get settingsResetBehaviorLongPress => '长按';
+
+  @override
+  String get settingsOnboarding => '引导';
+
+  @override
+  String get settingsReplayOnboarding => '重走引导';
+
+  @override
+  String get settingsReplayOnboardingDescription => '再跟着示例清单走一遍。';
+
+  @override
+  String get settingsReplayOnboardingQuestion => '要重新开始引导吗？';
+
+  @override
+  String get settingsReplayOnboardingBody => '这会重新开始教程，但不会删除你的清单。';
+
+  @override
+  String get settingsReplay => '重新开始';
+
+  @override
+  String get settingsAbout => '关于';
+
+  @override
+  String get settingsAboutDescription => '本地优先的清单工具，适合反复执行的流程和是否就绪的判断。';
+
+  @override
+  String get settingsPrivacyPolicy => '隐私政策';
+
+  @override
+  String get settingsPrivacyPolicyDescription => '查看妥妥单如何处理数据和权限。';
+
+  @override
+  String get settingsSupport => '支持';
+
+  @override
+  String get settingsSupportDescription => '排查问题时，建议一并提供的信息。';
+
+  @override
+  String get settingsVersion => '版本';
+
+  @override
+  String get settingsStoredLocally => '所有内容都只保存在这台设备上。';
+
+  @override
+  String get privacyPolicyStoredLocally => '所有清单数据都只保存在这台设备上。';
+
+  @override
+  String get privacyPolicyNoAccounts => '妥妥单不需要账号，也不会收集登录信息。';
+
+  @override
+  String get privacyPolicyNoTracking => '妥妥单不包含广告、分析或第三方追踪。';
+
+  @override
+  String get privacyPolicyMotion => '动作权限只用于在支持的 iPhone 上启用可选的摇一摇重置。';
+
+  @override
+  String get privacyPolicySharing => '只有在你主动点“分享”时，内容才会通过系统分享面板离开应用。';
+
+  @override
+  String get supportVersionContext => '如果哪里不对劲，请附上应用版本号和你当时正在做什么。';
+
+  @override
+  String get supportChecklistContext => '说明你打开的是哪份清单，以及卡在了哪一步。';
+
+  @override
+  String get supportResetContext => '说明重置方式当时是自动、摇一摇，还是长按。';
+
+  @override
+  String get supportFlowContext => '说明问题发生在引导、编辑，还是正常执行清单时。';
+
+  @override
   String get restartTooltip => '重置';
 
   @override
@@ -105,7 +210,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get removeItemTooltip => '删除项目';
 
   @override
-  String get onboardingWelcome => '点一下 Leave Home。';
+  String get onboardingWelcome => '欢迎来到妥妥单。点一下 Leave Home，试试你的第一份清单。';
 
   @override
   String get onboardingFirstCheck => '先勾选一项。';
@@ -129,7 +234,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingCreatePrompt => '现在做一个你自己的。';
 
   @override
-  String get onboardingFinalFinish => '都准备好了。';
+  String get onboardingFinalFinish => '都准备好了！';
 
   @override
   String get onboardingFinalPrompt => '准备好了的话，就创建一份你自己的清单吧。';

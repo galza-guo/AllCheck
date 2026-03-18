@@ -218,42 +218,40 @@ void main() {
     },
   );
 
-  testWidgets(
-    'repeated final-create activation only pushes the editor once',
-    (tester) async {
-      final gate = Completer<void>();
-      final navigatorKey = GlobalKey<NavigatorState>();
-      final state = DelayedNavigationAppState(
-        checklists: starterChecklists(),
-        onboardingProgress: const OnboardingProgress(
-          hasSeenOnboarding: false,
-          step: OnboardingStep.createChecklist,
-          hasShownLibraryPrompt: true,
-        ),
-        createChecklistGate: gate,
-      );
+  testWidgets('repeated final-create activation only pushes the editor once', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final navigatorKey = GlobalKey<NavigatorState>();
+    final state = DelayedNavigationAppState(
+      checklists: starterChecklists(),
+      onboardingProgress: const OnboardingProgress(
+        hasSeenOnboarding: false,
+        step: OnboardingStep.createChecklist,
+        hasShownLibraryPrompt: true,
+      ),
+      createChecklistGate: gate,
+    );
 
-      await tester.pumpWidget(
-        ChecklistApp(appState: state, navigatorKey: navigatorKey),
-      );
+    await tester.pumpWidget(
+      ChecklistApp(appState: state, navigatorKey: navigatorKey),
+    );
 
-      final createFinder = find.byKey(OnboardingKeys.libraryCreateButton);
-      await tester.tap(createFinder, warnIfMissed: false);
-      await tester.tap(createFinder, warnIfMissed: false);
-      await tester.pump();
-      gate.complete();
-      await tester.pumpAndSettle();
+    final createFinder = find.byKey(OnboardingKeys.libraryCreateButton);
+    await tester.tap(createFinder, warnIfMissed: false);
+    await tester.tap(createFinder, warnIfMissed: false);
+    await tester.pump();
+    gate.complete();
+    await tester.pumpAndSettle();
 
-      expect(find.byType(EditScreen), findsOneWidget);
-      expect(state.isOnboardingActive, isFalse);
+    expect(find.byType(EditScreen), findsOneWidget);
 
-      navigatorKey.currentState!.pop();
-      await tester.pumpAndSettle();
+    navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
 
-      expect(find.byType(EditScreen), findsNothing);
-      expect(find.byType(LibraryScreen), findsOneWidget);
-    },
-  );
+    expect(find.byType(EditScreen), findsNothing);
+    expect(find.byType(LibraryScreen), findsOneWidget);
+  });
 }
 
 class DelayedNavigationAppState extends AppState {

@@ -1,8 +1,9 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import '../data/app_preferences_repository.dart';
 import '../data/checklist_repository.dart';
 import '../data/starter_checklists.dart';
+import '../models/app_settings.dart';
 import '../models/checklist.dart';
 import '../models/checklist_item.dart';
 import '../models/checklist_run.dart';
@@ -14,6 +15,8 @@ class AppState extends ChangeNotifier {
     required AppPreferencesRepository preferencesRepository,
     required List<Checklist> checklists,
     required OnboardingProgress onboardingProgress,
+    this.localeMode = AppLocaleMode.system,
+    this.hiddenResetMode = HiddenResetMode.auto,
   }) : _repository = repository,
        _preferencesRepository = preferencesRepository,
        _checklists = List<Checklist>.from(checklists),
@@ -26,6 +29,8 @@ class AppState extends ChangeNotifier {
   final AppPreferencesRepository _preferencesRepository;
   final List<Checklist> _checklists;
   OnboardingProgress _onboardingProgress;
+  AppLocaleMode localeMode;
+  HiddenResetMode hiddenResetMode;
   int _idCounter = 0;
 
   static const _onboardingChecklistId = 'leave-home';
@@ -57,8 +62,8 @@ class AppState extends ChangeNotifier {
     final resolvedPreferencesRepository =
         preferencesRepository ?? await AppPreferencesRepository.create();
     final storedChecklists = await resolvedRepository.loadAll();
-    final onboardingProgress = await resolvedPreferencesRepository
-        .loadOnboardingProgress();
+    final preferences = await resolvedPreferencesRepository.loadPreferences();
+    final onboardingProgress = preferences.onboardingProgress;
     final initialChecklists = storedChecklists.isEmpty
         ? starterChecklists()
         : storedChecklists;
@@ -72,8 +77,8 @@ class AppState extends ChangeNotifier {
     }
 
     if (normalizedOnboardingProgress != onboardingProgress) {
-      await resolvedPreferencesRepository.saveOnboardingProgress(
-        normalizedOnboardingProgress,
+      await resolvedPreferencesRepository.savePreferences(
+        preferences.copyWith(onboardingProgress: normalizedOnboardingProgress),
       );
     }
 
@@ -82,6 +87,8 @@ class AppState extends ChangeNotifier {
       preferencesRepository: resolvedPreferencesRepository,
       checklists: initialChecklists,
       onboardingProgress: normalizedOnboardingProgress,
+      localeMode: preferences.localeMode,
+      hiddenResetMode: preferences.hiddenResetMode,
     );
   }
 
@@ -89,6 +96,8 @@ class AppState extends ChangeNotifier {
     List<Checklist> checklists, {
     AppPreferencesRepository? preferencesRepository,
     OnboardingProgress onboardingProgress = OnboardingProgress.completed,
+    AppLocaleMode localeMode = AppLocaleMode.system,
+    HiddenResetMode hiddenResetMode = HiddenResetMode.auto,
   }) {
     final normalizedOnboardingProgress = _normalizedOnboardingProgress(
       checklists: checklists,
@@ -98,13 +107,29 @@ class AppState extends ChangeNotifier {
       repository: ChecklistRepository.inMemory(checklists),
       preferencesRepository:
           preferencesRepository ??
-          AppPreferencesRepository.inMemory(normalizedOnboardingProgress),
+          AppPreferencesRepository.inMemory(
+            AppPreferences(
+              onboardingProgress: normalizedOnboardingProgress,
+              localeMode: localeMode,
+              hiddenResetMode: hiddenResetMode,
+            ),
+          ),
       checklists: checklists,
       onboardingProgress: normalizedOnboardingProgress,
+      localeMode: localeMode,
+      hiddenResetMode: hiddenResetMode,
     );
   }
 
   List<Checklist> get checklists => List<Checklist>.unmodifiable(_checklists);
+
+  Locale? get locale {
+    return switch (localeMode) {
+      AppLocaleMode.system => null,
+      AppLocaleMode.english => const Locale('en'),
+      AppLocaleMode.chinese => const Locale('zh'),
+    };
+  }
 
   bool get isOnboardingActive => !_onboardingProgress.hasSeenOnboarding;
 
@@ -221,7 +246,10 @@ class AppState extends ChangeNotifier {
       itemId: itemId,
       updatedChecklist: updatedChecklist,
     );
-    await _persist(saveChecklists: true, saveOnboarding: didAdvanceOnboarding);
+    await _persist(
+      saveChecklists: true,
+      savePreferences: didAdvanceOnboarding,
+    );
   }
 
   Future<void> startOver(String checklistId) async {
@@ -241,7 +269,10 @@ class AppState extends ChangeNotifier {
       );
     }
 
-    await _persist(saveChecklists: true, saveOnboarding: didAdvanceOnboarding);
+    await _persist(
+      saveChecklists: true,
+      savePreferences: didAdvanceOnboarding,
+    );
   }
 
   Future<void> handleReadyStepAcknowledged() async {
@@ -288,6 +319,47 @@ class AppState extends ChangeNotifier {
         step: OnboardingStep.complete,
         hasShownLibraryPrompt: true,
       ),
+    );
+  }
+
+  Future<void> setLocaleMode(AppLocaleMode nextMode) async {
+    if (localeMode == nextMode) {
+      return;
+    }
+
+    localeMode = nextMode;
+    await _persist(savePreferences: true);
+  }
+
+  Future<void> setHiddenResetMode(HiddenResetMode nextMode) async {
+    if (hiddenResetMode == nextMode) {
+      return;
+    }
+
+    hiddenResetMode = nextMode;
+    await _persist(savePreferences: true);
+  }
+
+  Future<void> replayOnboarding() async {
+    final checklistIndex = _checklists.indexWhere(
+      (checklist) => checklist.id == _onboardingChecklistId,
+    );
+    final needsStarterRestore =
+        checklistIndex == -1 || _checklists[checklistIndex].items.isEmpty;
+
+    if (needsStarterRestore) {
+      final starterChecklist = _starterOnboardingChecklist;
+      if (checklistIndex == -1) {
+        _checklists.insert(0, starterChecklist);
+      } else {
+        _checklists[checklistIndex] = starterChecklist;
+      }
+    }
+
+    _onboardingProgress = OnboardingProgress.firstLaunch;
+    await _persist(
+      saveChecklists: needsStarterRestore,
+      savePreferences: true,
     );
   }
 
@@ -371,14 +443,20 @@ class AppState extends ChangeNotifier {
 
   Future<void> _persist({
     bool saveChecklists = false,
-    bool saveOnboarding = false,
+    bool savePreferences = false,
   }) async {
     if (saveChecklists) {
       await _repository.saveAll(_checklists);
     }
 
-    if (saveOnboarding) {
-      await _preferencesRepository.saveOnboardingProgress(_onboardingProgress);
+    if (savePreferences) {
+      await _preferencesRepository.savePreferences(
+        AppPreferences(
+          onboardingProgress: _onboardingProgress,
+          localeMode: localeMode,
+          hiddenResetMode: hiddenResetMode,
+        ),
+      );
     }
 
     notifyListeners();
@@ -386,7 +464,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> _setOnboardingProgress(OnboardingProgress nextProgress) async {
     _onboardingProgress = nextProgress;
-    await _persist(saveOnboarding: true);
+    await _persist(savePreferences: true);
   }
 
   List<ChecklistItem> _buildItems(List<String> labels) {
@@ -437,6 +515,12 @@ class AppState extends ChangeNotifier {
   String _newId(String prefix) {
     _idCounter += 1;
     return '$prefix-${DateTime.now().microsecondsSinceEpoch}-$_idCounter';
+  }
+
+  Checklist get _starterOnboardingChecklist {
+    return starterChecklists().firstWhere(
+      (checklist) => checklist.id == _onboardingChecklistId,
+    );
   }
 
   bool _advanceOnboardingAfterToggle({

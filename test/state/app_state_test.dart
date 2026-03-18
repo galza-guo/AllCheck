@@ -1,6 +1,7 @@
 import 'package:checklist/src/data/app_preferences_repository.dart';
 import 'package:checklist/src/data/checklist_repository.dart';
 import 'package:checklist/src/data/starter_checklists.dart';
+import 'package:checklist/src/models/app_settings.dart';
 import 'package:checklist/src/models/checklist.dart';
 import 'package:checklist/src/models/checklist_item.dart';
 import 'package:checklist/src/models/onboarding_progress.dart';
@@ -170,6 +171,90 @@ void main() {
       'Recipient',
       'Subject',
     ]);
+  });
+
+  test('persists locale mode and hidden reset mode changes', () async {
+    final preferencesRepository = AppPreferencesRepository.inMemory();
+    final state = AppState.initialForTesting(
+      starterChecklists(),
+      preferencesRepository: preferencesRepository,
+    );
+
+    await state.setLocaleMode(AppLocaleMode.chinese);
+    await state.setHiddenResetMode(HiddenResetMode.longPress);
+
+    expect(state.localeMode, AppLocaleMode.chinese);
+    expect(state.hiddenResetMode, HiddenResetMode.longPress);
+    expect(
+      await preferencesRepository.loadPreferences(),
+      const AppPreferences(
+        onboardingProgress: OnboardingProgress.completed,
+        localeMode: AppLocaleMode.chinese,
+        hiddenResetMode: HiddenResetMode.longPress,
+      ),
+    );
+  });
+
+  test('replayOnboarding restores the starter leave-home checklist when missing',
+      () async {
+    final repository = ChecklistRepository.inMemory([
+      starterChecklists()[1],
+      starterChecklists()[2],
+    ]);
+    final preferencesRepository = AppPreferencesRepository.inMemory(
+      const AppPreferences(onboardingProgress: OnboardingProgress.completed),
+    );
+    final state = AppState(
+      repository: repository,
+      preferencesRepository: preferencesRepository,
+      checklists: await repository.loadAll(),
+      onboardingProgress: OnboardingProgress.completed,
+    );
+
+    await state.replayOnboarding();
+
+    expect(state.isOnboardingActive, isTrue);
+    expect(state.onboardingStep, OnboardingStep.welcome);
+    expect(state.checklists.first.id, 'leave-home');
+    expect(
+      state.checklists.first.items.map((item) => item.label).toList(),
+      ['Keys', 'Wallet', 'Phone', 'Headphones'],
+    );
+    expect(
+      await preferencesRepository.loadPreferences(),
+      const AppPreferences(onboardingProgress: OnboardingProgress.firstLaunch),
+    );
+  });
+
+  test('replayOnboarding replaces an empty leave-home checklist with the starter',
+      () async {
+    final repository = ChecklistRepository.inMemory([
+      Checklist(
+        id: 'leave-home',
+        title: 'Leave Home',
+        actionLabel: 'leave home',
+        items: const [],
+        run: ChecklistRun(
+          checkedItemIds: const <String>{},
+          updatedAt: DateTime(2026, 3, 18),
+        ),
+      ),
+      starterChecklists()[1],
+    ]);
+    final state = AppState(
+      repository: repository,
+      preferencesRepository: AppPreferencesRepository.inMemory(
+        const AppPreferences(onboardingProgress: OnboardingProgress.completed),
+      ),
+      checklists: await repository.loadAll(),
+      onboardingProgress: OnboardingProgress.completed,
+    );
+
+    await state.replayOnboarding();
+
+    final restored = state.checklistById('leave-home');
+    expect(restored.items, isNotEmpty);
+    expect(restored.items.first.id, 'leave-home-item-0');
   });
 
   test(

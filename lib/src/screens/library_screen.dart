@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
+import '../about/app_metadata.dart';
 import '../app_scope.dart';
 import '../l10n.dart';
 import '../models/onboarding_progress.dart';
 import '../onboarding/onboarding_keys.dart';
 import 'edit_screen.dart';
 import 'run_screen.dart';
+import 'settings_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key});
+  const LibraryScreen({
+    super.key,
+    this.appMetadataProvider = const PackageInfoAppMetadataProvider(),
+  });
+
+  final AppMetadataProvider appMetadataProvider;
 
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -18,6 +25,7 @@ class LibraryScreen extends StatefulWidget {
 class _LibraryScreenState extends State<LibraryScreen> {
   bool _isOpeningOnboardingChecklist = false;
   bool _isOpeningCreateScreen = false;
+  bool _isOpeningSettingsScreen = false;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +35,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
     return Scaffold(
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      appBar: AppBar(title: Text(context.l10n.appName)),
+      appBar: AppBar(
+        title: Text(context.l10n.appName),
+        actions: isOnboardingActive
+            ? null
+            : [
+                IconButton(
+                  icon: const Icon(Icons.settings_outlined),
+                  tooltip: context.l10n.settings,
+                  onPressed: _openSettingsScreen,
+                ),
+              ],
+      ),
       body: SafeArea(
         child: checklists.isEmpty
             ? const _EmptyLibrary()
@@ -156,8 +175,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           onTap: () {
                             Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    RunScreen(checklistId: checklist.id),
+                                builder: (_) => RunScreen(
+                                  checklistId: checklist.id,
+                                  hiddenResetMode: state.hiddenResetMode,
+                                ),
                               ),
                             );
                           },
@@ -193,7 +214,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => RunScreen(checklistId: checklistId),
+          builder: (_) => RunScreen(
+            checklistId: checklistId,
+            hiddenResetMode: state.hiddenResetMode,
+          ),
         ),
       );
     } finally {
@@ -225,6 +249,30 @@ class _LibraryScreenState extends State<LibraryScreen> {
       );
     } finally {
       _isOpeningCreateScreen = false;
+    }
+  }
+
+  Future<void> _openSettingsScreen() async {
+    final state = AppScope.of(context);
+    if (_isOpeningSettingsScreen || state.isOnboardingActive) {
+      return;
+    }
+
+    _isOpeningSettingsScreen = true;
+    try {
+      final result = await Navigator.of(context).push<SettingsScreenResult>(
+        MaterialPageRoute<SettingsScreenResult>(
+          builder: (_) =>
+              SettingsScreen(appMetadataProvider: widget.appMetadataProvider),
+        ),
+      );
+      if (!mounted || result != SettingsScreenResult.replayOnboarding) {
+        return;
+      }
+
+      await state.replayOnboarding();
+    } finally {
+      _isOpeningSettingsScreen = false;
     }
   }
 }
