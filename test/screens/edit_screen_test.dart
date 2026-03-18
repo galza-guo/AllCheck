@@ -1,7 +1,9 @@
 import 'package:checklist/src/app.dart';
 import 'package:checklist/src/models/checklist.dart';
 import 'package:checklist/src/models/checklist_item.dart';
+import 'package:checklist/src/models/onboarding_progress.dart';
 import 'package:checklist/src/models/checklist_run.dart';
+import 'package:checklist/src/onboarding/onboarding_keys.dart';
 import 'package:checklist/src/screens/edit_screen.dart';
 import 'package:checklist/src/state/app_state.dart';
 import 'package:flutter/material.dart';
@@ -174,5 +176,28 @@ void main() {
     expect(find.text('Discard'), findsOneWidget);
     expect(find.text('Save'), findsWidgets);
     expect(find.text('Cancel'), findsOneWidget);
+  });
+
+  testWidgets('mounts the title row onboarding target during editor completion', (
+    tester,
+  ) async {
+    final state = AppState.initialForTesting(
+      [],
+      onboardingProgress: const OnboardingProgress(
+        hasSeenOnboarding: false,
+        step: OnboardingStep.editorCompletion,
+        hasShownLibraryPrompt: true,
+      ),
+    );
+
+    await tester.pumpWidget(
+      ChecklistApp(
+        appState: state,
+        home: const EditScreen(),
+      ),
+    );
+
+    expect(find.byKey(OnboardingKeys.editTitleRow), findsOneWidget);
+    expect(find.byKey(EditScreen.titleFieldKey), findsOneWidget);
   });
 }

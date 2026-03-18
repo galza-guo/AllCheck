@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../l10n.dart';
+import '../onboarding/onboarding_keys.dart';
 
 enum EditScreenResult { deleted }
 
@@ -114,16 +115,19 @@ class _EditScreenState extends State<EditScreen> {
               header: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _CompactFieldRow(
-                    label: context.l10n.titleLabel,
-                    child: TextFormField(
-                      key: EditScreen.titleFieldKey,
-                      controller: _titleController,
-                      decoration: InputDecoration(
-                        hintText: context.l10n.titlePlaceholder,
+                  KeyedSubtree(
+                    key: OnboardingKeys.editTitleRow,
+                    child: _CompactFieldRow(
+                      label: context.l10n.titleLabel,
+                      child: TextFormField(
+                        key: EditScreen.titleFieldKey,
+                        controller: _titleController,
+                        decoration: InputDecoration(
+                          hintText: context.l10n.titlePlaceholder,
+                        ),
+                        validator: _requiredField,
+                        onChanged: (_) => setState(() {}),
                       ),
-                      validator: _requiredField,
-                      onChanged: (_) => setState(() {}),
                     ),
                   ),
                   const SizedBox(height: 16),

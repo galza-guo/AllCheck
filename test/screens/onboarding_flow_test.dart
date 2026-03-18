@@ -17,12 +17,7 @@ void main() {
 
     await tester.pumpWidget(ChecklistApp(appState: state));
 
-    expect(
-      find.text(
-        "Welcome. Let's walk through one example so you can see how this works.",
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Tap Leave Home.'), findsOneWidget);
 
     await tester.tap(
       find.byKey(const ValueKey<String>('library-row-leave-home')),
@@ -75,10 +70,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(
-      find.text("Nice. When everything is checked, you're Ready to Go!"),
-      findsOneWidget,
-    );
+    expect(find.text("You're ready to leave home."), findsOneWidget);
 
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
@@ -92,21 +84,32 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey<String>('run-start-over-button')),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
 
     expect(find.byType(RunScreen), findsNothing);
-    expect(
-      find.text("When you're ready, create one of your own."),
-      findsOneWidget,
-    );
+    expect(find.text('Back to your checklists.'), findsOneWidget);
+    expect(state.onboardingStep, OnboardingStep.backToLibrary);
+
+    await tester.pump(const Duration(milliseconds: 950));
+
+    expect(find.text('Now make your own.'), findsOneWidget);
+    expect(state.onboardingStep, OnboardingStep.createChecklist);
 
     await tester.tap(find.byKey(OnboardingKeys.libraryCreateButton));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.byType(EditScreen), findsOneWidget);
+    expect(find.byKey(OnboardingKeys.editTitleRow), findsOneWidget);
+    expect(find.text("You're all set."), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 2100));
+
     expect(
       find.byKey(const ValueKey<String>('onboarding-overlay')),
       findsNothing,
     );
+    expect(state.isOnboardingActive, isFalse);
   });
 }

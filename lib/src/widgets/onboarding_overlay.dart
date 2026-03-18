@@ -69,6 +69,10 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
           rect: _spotlightRectForCurrentStep(),
           bounds: Offset.zero & constraints.biggest,
         );
+        final messageAnchorRect = _boundedRect(
+          rect: _messageAnchorRectForCurrentStep(spotlightRect),
+          bounds: Offset.zero & constraints.biggest,
+        );
         _scheduleRefreshIfNeeded(spotlightRect);
 
         return FadeTransition(
@@ -93,7 +97,7 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
                 child: CustomSingleChildLayout(
                   delegate: _MessageBoxLayoutDelegate(
                     bounds: Offset.zero & constraints.biggest,
-                    targetRect: spotlightRect,
+                    targetRect: messageAnchorRect,
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(24),
@@ -177,10 +181,31 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
       OnboardingStep.resetChecklist => OnboardingKeys.runResetButton,
       OnboardingStep.backToLibrary => null,
       OnboardingStep.createChecklist => OnboardingKeys.libraryCreateButton,
-      OnboardingStep.editorCompletion => null,
+      OnboardingStep.editorCompletion => OnboardingKeys.editTitleRow,
       OnboardingStep.complete => null,
     };
 
+    return _rectForKey(key);
+  }
+
+  Rect? _messageAnchorRectForCurrentStep(Rect? spotlightRect) {
+    if (spotlightRect == null) {
+      return null;
+    }
+
+    return switch (widget.state.onboardingStep) {
+      OnboardingStep.finishChecklist =>
+        _rectForKey(OnboardingKeys.runVerdictBar) ?? spotlightRect,
+      OnboardingStep.createChecklist => Rect.fromCenter(
+        center: spotlightRect.center,
+        width: spotlightRect.width,
+        height: spotlightRect.height,
+      ),
+      _ => spotlightRect,
+    };
+  }
+
+  Rect? _rectForKey(GlobalKey? key) {
     if (key == null) {
       return null;
     }

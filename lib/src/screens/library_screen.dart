@@ -169,14 +169,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 onReorder: state.reorderChecklists,
               ),
       ),
-      floatingActionButton: KeyedSubtree(
+      floatingActionButton: FloatingActionButton(
         key: OnboardingKeys.libraryCreateButton,
-        child: FloatingActionButton(
-          onPressed: !state.onboardingShowsLibraryFab
-              ? null
-              : _openCreateScreen,
-          child: const Icon(Icons.add),
-        ),
+        onPressed: !state.onboardingShowsLibraryFab ? null : _openCreateScreen,
+        child: const Icon(Icons.add),
       ),
     );
   }
@@ -214,8 +210,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     _isOpeningCreateScreen = true;
     try {
       if (state.isOnboardingActive) {
-        await state.handleOnboardingCompleted();
-        if (!mounted || state.isOnboardingActive) {
+        await state.handleCreateChecklistOpened();
+        if (!mounted || state.onboardingStep != OnboardingStep.editorCompletion) {
           return;
         }
       }

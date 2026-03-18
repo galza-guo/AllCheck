@@ -164,8 +164,8 @@ void main() {
         starterChecklists(),
         onboardingProgress: const OnboardingProgress(
           hasSeenOnboarding: false,
-          step: OnboardingStep.backToLibrary,
-          hasShownLibraryPrompt: false,
+          step: OnboardingStep.createChecklist,
+          hasShownLibraryPrompt: true,
         ),
       );
 
@@ -176,6 +176,10 @@ void main() {
             .widget<FloatingActionButton>(find.byType(FloatingActionButton))
             .onPressed,
         isNotNull,
+      );
+      expect(
+        tester.getCenter(find.byKey(OnboardingKeys.libraryCreateButton)),
+        tester.getCenter(find.byType(FloatingActionButton)),
       );
     },
   );
@@ -223,10 +227,10 @@ void main() {
         checklists: starterChecklists(),
         onboardingProgress: const OnboardingProgress(
           hasSeenOnboarding: false,
-          step: OnboardingStep.backToLibrary,
-          hasShownLibraryPrompt: false,
+          step: OnboardingStep.createChecklist,
+          hasShownLibraryPrompt: true,
         ),
-        onboardingCompleteGate: gate,
+        createChecklistGate: gate,
       );
 
       await tester.pumpWidget(
@@ -257,7 +261,7 @@ class DelayedNavigationAppState extends AppState {
     required super.checklists,
     required super.onboardingProgress,
     this.checklistOpenGate,
-    this.onboardingCompleteGate,
+    this.createChecklistGate,
   }) : super(
          repository: ChecklistRepository.inMemory(checklists),
          preferencesRepository: AppPreferencesRepository.inMemory(
@@ -266,7 +270,7 @@ class DelayedNavigationAppState extends AppState {
        );
 
   final Completer<void>? checklistOpenGate;
-  final Completer<void>? onboardingCompleteGate;
+  final Completer<void>? createChecklistGate;
 
   @override
   Future<void> handleChecklistOpened(String checklistId) async {
@@ -277,10 +281,10 @@ class DelayedNavigationAppState extends AppState {
   }
 
   @override
-  Future<void> handleOnboardingCompleted() async {
-    if (onboardingCompleteGate != null) {
-      await onboardingCompleteGate!.future;
+  Future<void> handleCreateChecklistOpened() async {
+    if (createChecklistGate != null) {
+      await createChecklistGate!.future;
     }
-    await super.handleOnboardingCompleted();
+    await super.handleCreateChecklistOpened();
   }
 }

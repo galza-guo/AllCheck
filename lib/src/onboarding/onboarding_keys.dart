@@ -21,4 +21,7 @@ class OnboardingKeys {
   static final runResetButton = GlobalKey(
     debugLabel: 'onboarding-run-reset-button',
   );
+  static final editTitleRow = GlobalKey(
+    debugLabel: 'onboarding-edit-title-row',
+  );
 }
