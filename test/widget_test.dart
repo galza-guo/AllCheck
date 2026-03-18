@@ -22,11 +22,14 @@ void main() {
     final english = lookupAppLocalizations(const Locale('en'));
     final chinese = lookupAppLocalizations(const Locale('zh'));
 
-    expect(english.onboardingWelcome, 'Tap Leave Home.');
+    expect(
+      english.onboardingWelcome,
+      "Welcome to AllCheck. Tap Leave Home to try your first checklist.",
+    );
     expect(english.onboardingReadyState, "You're ready to leave home.");
     expect(english.onboardingBackToLibrary, 'Back to your checklists.');
     expect(english.onboardingCreatePrompt, 'Now make your own.');
-    expect(english.onboardingFinalFinish, "You're all set.");
+    expect(english.onboardingFinalFinish, "You're all set!");
     expect(english.onboardingAccessibleWelcomeAction, 'Open Leave Home');
     expect(chinese.onboardingReadyContinue, '继续');
     expect(chinese.onboardingAccessibleCreateAction, '创建你自己的清单');
@@ -56,7 +59,12 @@ void main() {
     expect(find.text('Leave Home'), findsOneWidget);
     expect(find.byIcon(Icons.add), findsOneWidget);
     expect(find.text('New checklist'), findsNothing);
-    expect(find.text('Tap Leave Home.'), findsOneWidget);
+    expect(
+      find.text(
+        "Welcome to AllCheck. Tap Leave Home to try your first checklist.",
+      ),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey<String>('onboarding-overlay')),
       findsOneWidget,
@@ -117,12 +125,22 @@ void main() {
 
     await tester.pumpWidget(ChecklistApp(appState: state));
 
-    expect(find.text('Tap Leave Home.'), findsOneWidget);
+    expect(
+      find.text(
+        "Welcome to AllCheck. Tap Leave Home to try your first checklist.",
+      ),
+      findsOneWidget,
+    );
 
     await state.handleChecklistOpened(checklist.id);
     await tester.pump();
 
-    expect(find.text('Tap Leave Home.'), findsNothing);
+    expect(
+      find.text(
+        "Welcome to AllCheck. Tap Leave Home to try your first checklist.",
+      ),
+      findsNothing,
+    );
     expect(find.text('Start by checking one item.'), findsOneWidget);
 
     final completedState = AppState.initialForTesting(
@@ -134,14 +152,21 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(ChecklistApp(appState: completedState));
+    await tester.pumpWidget(
+      ChecklistApp(appState: completedState, home: const EditScreen()),
+    );
     expect(
       find.byKey(const ValueKey<String>('onboarding-overlay')),
       findsOneWidget,
     );
-    expect(find.text("You're all set."), findsOneWidget);
+    expect(find.byKey(OnboardingKeys.editTitleRow), findsOneWidget);
+    expect(find.text("You're all set!"), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1800));
 
-    await tester.pump(const Duration(milliseconds: 2100));
+    expect(find.text("You're all set!"), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pump();
 
     expect(
       find.byKey(const ValueKey<String>('onboarding-overlay')),
@@ -285,6 +310,80 @@ void main() {
   );
 
   testWidgets(
+    'message box stays near the anchor without overlapping the highlighted area',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 500));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final state = AppState.initialForTesting(
+        [
+          Checklist(
+            id: 'leave-home',
+            title: 'Leave Home',
+            actionLabel: 'leave home',
+            items: const [ChecklistItem(id: 'keys', label: 'Keys')],
+            run: ChecklistRun(
+              checkedItemIds: const <String>{},
+              updatedAt: DateTime(2026, 3, 16),
+            ),
+          ),
+        ],
+        onboardingProgress: const OnboardingProgress(
+          hasSeenOnboarding: false,
+          step: OnboardingStep.finishChecklist,
+          hasShownLibraryPrompt: false,
+        ),
+      );
+
+      await tester.pumpWidget(
+        ChecklistApp(
+          appState: state,
+          home: Scaffold(
+            body: Stack(
+              children: [
+                Align(
+                  alignment: Alignment.center,
+                  child: Container(
+                    key: OnboardingKeys.runChecklistArea,
+                    width: 320,
+                    height: 150,
+                    color: Colors.white,
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 24),
+                    child: Container(
+                      key: OnboardingKeys.runVerdictBar,
+                      width: 220,
+                      height: 48,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final messageRect = tester.getRect(
+        find.byKey(const ValueKey<String>('onboarding-message-box')),
+      );
+      final highlightRect = tester.getRect(
+        find.byKey(OnboardingKeys.runChecklistArea),
+      );
+      final verticalSeparation = messageRect.bottom <= highlightRect.top
+          ? highlightRect.top - messageRect.bottom
+          : messageRect.top - highlightRect.bottom;
+
+      expect(messageRect.overlaps(highlightRect), isFalse);
+      expect(verticalSeparation, lessThan(140));
+    },
+  );
+
+  testWidgets(
     'background semantics are suppressed while onboarding is active but the current step still exposes an accessible action',
     (tester) async {
       final semantics = tester.ensureSemantics();
@@ -339,7 +438,12 @@ void main() {
       );
 
       try {
-        expect(find.bySemanticsLabel('Tap Leave Home.'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(
+            "Welcome to AllCheck. Tap Leave Home to try your first checklist.",
+          ),
+          findsOneWidget,
+        );
         expect(find.bySemanticsLabel('Highlighted target'), findsNothing);
         expect(find.bySemanticsLabel('Blocked semantics target'), findsNothing);
         final accessibleAction = find.bySemanticsLabel('Open Leave Home');
@@ -392,6 +496,12 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(EditScreen), findsOneWidget);
+        expect(find.text("You're all set!"), findsOneWidget);
+        expect(state.isOnboardingActive, isTrue);
+        await tester.pump(const Duration(milliseconds: 1800));
+        expect(find.text("You're all set!"), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 1400));
+        await tester.pump();
         expect(state.isOnboardingActive, isFalse);
         expect(
           find.byKey(const ValueKey<String>('onboarding-overlay')),

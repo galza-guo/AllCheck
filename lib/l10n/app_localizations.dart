@@ -293,7 +293,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingWelcome.
   ///
   /// In en, this message translates to:
-  /// **'Tap Leave Home.'**
+  /// **'Welcome to AllCheck. Tap Leave Home to try your first checklist.'**
   String get onboardingWelcome;
 
   /// No description provided for @onboardingFirstCheck.
@@ -341,7 +341,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingFinalFinish.
   ///
   /// In en, this message translates to:
-  /// **'You\'re all set.'**
+  /// **'You\'re all set!'**
   String get onboardingFinalFinish;
 
   /// No description provided for @onboardingFinalPrompt.

@@ -17,7 +17,12 @@ void main() {
 
     await tester.pumpWidget(ChecklistApp(appState: state));
 
-    expect(find.text('Tap Leave Home.'), findsOneWidget);
+    expect(
+      find.text(
+        "Welcome to AllCheck. Tap Leave Home to try your first checklist.",
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(
       find.byKey(const ValueKey<String>('library-row-leave-home')),
@@ -102,9 +107,14 @@ void main() {
 
     expect(find.byType(EditScreen), findsOneWidget);
     expect(find.byKey(OnboardingKeys.editTitleRow), findsOneWidget);
-    expect(find.text("You're all set."), findsOneWidget);
+    expect(find.text("You're all set!"), findsOneWidget);
 
-    await tester.pump(const Duration(milliseconds: 2100));
+    await tester.pump(const Duration(milliseconds: 1800));
+
+    expect(find.text("You're all set!"), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1200));
+    await tester.pump();
 
     expect(
       find.byKey(const ValueKey<String>('onboarding-overlay')),

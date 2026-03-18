@@ -105,7 +105,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get removeItemTooltip => '删除项目';
 
   @override
-  String get onboardingWelcome => '点一下 Leave Home。';
+  String get onboardingWelcome => '欢迎来到妥妥单。点一下 Leave Home，试试你的第一份清单。';
 
   @override
   String get onboardingFirstCheck => '先勾选一项。';
@@ -129,7 +129,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingCreatePrompt => '现在做一个你自己的。';
 
   @override
-  String get onboardingFinalFinish => '都准备好了。';
+  String get onboardingFinalFinish => '都准备好了！';
 
   @override
   String get onboardingFinalPrompt => '准备好了的话，就创建一份你自己的清单吧。';
