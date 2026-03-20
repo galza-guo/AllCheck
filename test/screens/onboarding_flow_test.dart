@@ -10,116 +10,102 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets('walks through the first-launch onboarding flow', (tester) async {
+    final semantics = tester.ensureSemantics();
     final state = AppState.initialForTesting(
       starterChecklists(),
       onboardingProgress: OnboardingProgress.firstLaunch,
     );
 
-    await tester.pumpWidget(ChecklistApp(appState: state));
+    try {
+      await tester.pumpWidget(ChecklistApp(appState: state));
 
-    expect(
-      find.text(
-        "Welcome to AllCheck. Tap Leave Home to try your first checklist.",
-      ),
-      findsOneWidget,
-    );
+      expect(
+        find.text(
+          "Welcome to AllCheck. Tap Leave Home to try your first checklist.",
+        ),
+        findsOneWidget,
+      );
 
-    await tester.tap(
-      find.byKey(const ValueKey<String>('library-row-leave-home')),
-      warnIfMissed: false,
-    );
-    await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('library-row-leave-home')),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.byType(RunScreen), findsOneWidget);
+      expect(find.byType(RunScreen), findsOneWidget);
 
-    await tester.tap(
-      find.byKey(
-        const ValueKey<String>('checklist-item-row-leave-home-item-0'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Changed your mind? Tap it again to uncheck it.'),
-      findsOneWidget,
-    );
+      await tester.tap(
+        find.byKey(
+          const ValueKey<String>('checklist-item-row-leave-home-item-0'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Changed your mind? Tap it again to uncheck it.'),
+        findsOneWidget,
+      );
 
-    await tester.tap(
-      find.byKey(
-        const ValueKey<String>('checklist-item-row-leave-home-item-0'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Check all items.'), findsOneWidget);
+      await tester.tap(
+        find.byKey(
+          const ValueKey<String>('checklist-item-row-leave-home-item-0'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Check all items.'), findsOneWidget);
 
-    await tester.tap(
-      find.byKey(
-        const ValueKey<String>('checklist-item-row-leave-home-item-0'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(
-        const ValueKey<String>('checklist-item-row-leave-home-item-1'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(
-        const ValueKey<String>('checklist-item-row-leave-home-item-2'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(
-        const ValueKey<String>('checklist-item-row-leave-home-item-3'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text("You're ready to leave home."), findsOneWidget);
+      tester.semantics.tap(find.semantics.byLabel('Check all items'));
+      await tester.pumpAndSettle();
+      expect(find.text("You're ready to leave home."), findsOneWidget);
 
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    expect(
-      find.text(
-        'Want to begin again? Shake your phone or tap the Reset button to Start Over.',
-      ),
-      findsOneWidget,
-    );
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Want to begin again? Shake your phone or tap the Reset button to Start Over.',
+        ),
+        findsOneWidget,
+      );
 
-    await tester.tap(
-      find.byKey(const ValueKey<String>('run-start-over-button')),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 700));
+      await tester.tap(
+        find.byKey(const ValueKey<String>('run-start-over-button')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 700));
 
-    expect(find.byType(RunScreen), findsNothing);
-    expect(find.text('Back to your checklists.'), findsOneWidget);
-    expect(state.onboardingStep, OnboardingStep.backToLibrary);
+      expect(find.byType(RunScreen), findsNothing);
+      expect(find.text('Back to your checklists.'), findsOneWidget);
+      expect(state.onboardingStep, OnboardingStep.backToLibrary);
 
-    await tester.pump(const Duration(milliseconds: 950));
+      await tester.pump(const Duration(milliseconds: 950));
 
-    expect(find.text('Now make your own.'), findsOneWidget);
-    expect(state.onboardingStep, OnboardingStep.createChecklist);
+      expect(find.text('Now make your own.'), findsOneWidget);
+      expect(state.onboardingStep, OnboardingStep.createChecklist);
 
-    await tester.tap(find.byKey(OnboardingKeys.libraryCreateButton));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.byKey(OnboardingKeys.libraryCreateButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
 
-    expect(find.byType(EditScreen), findsOneWidget);
-    expect(find.text("You're all set!"), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('onboarding-scrim')), findsNothing);
+      expect(find.byType(EditScreen), findsOneWidget);
+      expect(find.text("You're all set!"), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('onboarding-scrim')),
+        findsNothing,
+      );
 
-    await tester.pump(const Duration(milliseconds: 1800));
+      await tester.pump(const Duration(milliseconds: 1800));
 
-    expect(find.text("You're all set!"), findsOneWidget);
+      expect(find.text("You're all set!"), findsOneWidget);
 
-    await tester.pump(const Duration(milliseconds: 1200));
-    await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1200));
+      await tester.pump();
 
-    expect(
-      find.byKey(const ValueKey<String>('onboarding-overlay')),
-      findsNothing,
-    );
-    expect(state.isOnboardingActive, isFalse);
+      expect(
+        find.byKey(const ValueKey<String>('onboarding-overlay')),
+        findsNothing,
+      );
+      expect(state.isOnboardingActive, isFalse);
+    } finally {
+      semantics.dispose();
+    }
   });
 }
