@@ -1,4 +1,5 @@
 import 'package:checklist/src/about/app_metadata.dart';
+import 'package:checklist/src/about/external_links.dart';
 import 'package:checklist/src/app.dart';
 import 'package:checklist/src/data/starter_checklists.dart';
 import 'package:checklist/src/models/app_settings.dart';
@@ -53,14 +54,46 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('settings-header')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('settings-header-icon')),
+      findsOneWidget,
+    );
     expect(find.text('Preferences'), findsOneWidget);
-    expect(find.text('Onboarding'), findsOneWidget);
+    expect(find.text('Onboarding'), findsNothing);
     expect(find.text('About'), findsOneWidget);
     expect(find.text('Language'), findsOneWidget);
     expect(find.text('Reset behavior'), findsOneWidget);
     expect(find.text('Replay onboarding'), findsOneWidget);
-    expect(find.text('Version'), findsOneWidget);
     expect(find.text('1.2.3 (4)'), findsOneWidget);
+    expect(find.text('Version'), findsNothing);
+    expect(
+      find.text('Everything is stored locally on this device.'),
+      findsNothing,
+    );
+    expect(
+      find.text('Choose the app language or follow the system setting.'),
+      findsNothing,
+    );
+    expect(
+      find.text(
+        'Automatic uses shake on supported phones and long press elsewhere.',
+      ),
+      findsNothing,
+    );
+    expect(
+      find.text('Walk through the starter checklist again.'),
+      findsNothing,
+    );
+    expect(
+      find.text(
+        'Local-first checklists for repeatable routines and ready-or-not decisions.',
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('shows privacy policy and support destinations in settings', (
@@ -93,17 +126,22 @@ void main() {
   testWidgets('opens privacy policy and support details from settings', (
     tester,
   ) async {
+    final openedUris = <Uri>[];
+
     await tester.pumpWidget(
       ChecklistApp(
         appState: AppState.initialForTesting(starterChecklists()),
-        appMetadataProvider: const FakeAppMetadataProvider(
-          AppMetadata(version: '1.2.3', buildNumber: '4'),
+        home: SettingsScreen(
+          appMetadataProvider: const FakeAppMetadataProvider(
+            AppMetadata(version: '1.2.3', buildNumber: '4'),
+          ),
+          linkOpener: (uri) async {
+            openedUris.add(uri);
+            return true;
+          },
         ),
       ),
     );
-
-    await tester.tap(find.byIcon(Icons.settings_outlined));
-    await tester.pumpAndSettle();
 
     final privacyRowFinder = find.byKey(
       const ValueKey<String>('settings-privacy-row'),
@@ -113,14 +151,8 @@ void main() {
     await tester.tap(find.text('Privacy Policy').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Privacy Policy'), findsWidgets);
-    expect(
-      find.text('All checklist data is stored only on this device.'),
-      findsOneWidget,
-    );
-
-    Navigator.of(tester.element(find.text('Privacy Policy').last)).pop();
-    await tester.pumpAndSettle();
+    expect(openedUris, contains(privacyPolicyUri));
+    expect(find.byType(SettingsScreen), findsOneWidget);
 
     final supportRowFinder = find.byKey(
       const ValueKey<String>('settings-support-row'),
@@ -130,42 +162,47 @@ void main() {
     await tester.tap(find.text('Support').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Support'), findsWidgets);
-    expect(
-      find.text(
-        'If something feels wrong, include your app version and what you were doing.',
-      ),
-      findsOneWidget,
-    );
+    expect(openedUris, contains(supportUri));
   });
 
   testWidgets('changing language updates visible strings immediately', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      ChecklistApp(
-        appState: AppState.initialForTesting(starterChecklists()),
-        appMetadataProvider: const FakeAppMetadataProvider(
-          AppMetadata(version: '1.0.0', buildNumber: '1'),
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(
+        ChecklistApp(
+          appState: AppState.initialForTesting(starterChecklists()),
+          appMetadataProvider: const FakeAppMetadataProvider(
+            AppMetadata(version: '1.0.0', buildNumber: '1'),
+          ),
         ),
-      ),
-    );
+      );
 
-    await tester.tap(find.byIcon(Icons.settings_outlined));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('settings-language-row')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('中文').last);
-    await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('settings-language-row')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('中文').last);
+      await tester.pumpAndSettle();
 
-    expect(find.text('设置'), findsOneWidget);
+      expect(find.text('设置'), findsOneWidget);
 
-    Navigator.of(
-      tester.element(find.byType(SettingsScreen)),
-    ).pop();
-    await tester.pumpAndSettle();
+      Navigator.of(
+        tester.element(find.byType(SettingsScreen)),
+      ).pop();
+      await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('app-bar-logo')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('app-bar-logo')),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('妥妥单'), findsOneWidget);
+    } finally {
+      semantics.dispose();
+    }
   });
 
   testWidgets('changing reset behavior applies to newly opened checklist runs', (
@@ -242,6 +279,35 @@ void main() {
       findsOneWidget,
     );
     expect(state.isOnboardingActive, isTrue);
+  });
+
+  testWidgets('stays on settings when link launch fails', (
+    tester,
+  ) async {
+    final state = AppState.initialForTesting(starterChecklists());
+
+    await tester.pumpWidget(
+      ChecklistApp(
+        appState: state,
+        home: SettingsScreen(
+          appMetadataProvider: const FakeAppMetadataProvider(
+            AppMetadata(version: '1.2.3', buildNumber: '4'),
+          ),
+          linkOpener: (uri) async => false,
+        ),
+      ),
+    );
+
+    final privacyRowFinder = find.byKey(
+      const ValueKey<String>('settings-privacy-row'),
+    );
+    await tester.ensureVisible(privacyRowFinder);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Privacy Policy').last);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('settings-privacy-row')), findsOneWidget);
   });
 }
 

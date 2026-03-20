@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../about/app_metadata.dart';
-import '../about/privacy_policy_screen.dart';
-import '../about/support_screen.dart';
+import '../about/external_links.dart';
 import '../app_scope.dart';
 import '../l10n.dart';
 import '../models/app_settings.dart';
@@ -15,9 +14,11 @@ class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
     this.appMetadataProvider = const PackageInfoAppMetadataProvider(),
+    this.linkOpener = launchExternalLink,
   });
 
   final AppMetadataProvider appMetadataProvider;
+  final LinkOpener linkOpener;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -44,7 +45,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _SettingsValueRow(
                   key: const ValueKey<String>('settings-language-row'),
                   title: l10n.settingsLanguage,
-                  subtitle: l10n.settingsLanguageDescription,
                   value: _languageLabel(l10n, state.localeMode),
                   onTap: () => _showLanguageSheet(context, state),
                 ),
@@ -52,7 +52,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _SettingsValueRow(
                   key: const ValueKey<String>('settings-reset-row'),
                   title: l10n.settingsResetBehavior,
-                  subtitle: l10n.settingsResetBehaviorDescription,
                   value: _resetModeLabel(l10n, state.hiddenResetMode),
                   onTap: () => _showResetModeSheet(context, state),
                 ),
@@ -60,37 +59,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 18),
             _SettingsCard(
-              title: l10n.settingsOnboarding,
-              children: [
-                _SettingsActionRow(
-                  key: const ValueKey<String>('settings-replay-row'),
-                  title: l10n.settingsReplayOnboarding,
-                  subtitle: l10n.settingsReplayOnboardingDescription,
-                  onTap: () => _confirmReplayOnboarding(context),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            _SettingsCard(
               title: l10n.settingsAbout,
               children: [
-                Text(
-                  l10n.settingsAboutDescription,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 14),
                 _SettingsActionRow(
                   key: const ValueKey<String>('settings-privacy-row'),
                   title: l10n.settingsPrivacyPolicy,
-                  subtitle: l10n.settingsPrivacyPolicyDescription,
                   onTap: () => _openPrivacyPolicy(context),
                 ),
                 const SizedBox(height: 10),
                 _SettingsActionRow(
                   key: const ValueKey<String>('settings-support-row'),
                   title: l10n.settingsSupport,
-                  subtitle: l10n.settingsSupportDescription,
                   onTap: () => _openSupport(context),
+                ),
+                const SizedBox(height: 10),
+                _SettingsActionRow(
+                  key: const ValueKey<String>('settings-replay-row'),
+                  title: l10n.settingsReplayOnboarding,
+                  onTap: () => _confirmReplayOnboarding(context),
                 ),
                 const SizedBox(height: 14),
                 FutureBuilder<AppMetadata>(
@@ -254,19 +240,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _openPrivacyPolicy(BuildContext context) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const PrivacyPolicyScreen(),
-      ),
-    );
+    await widget.linkOpener(privacyPolicyUri);
   }
 
   Future<void> _openSupport(BuildContext context) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const SupportScreen(),
-      ),
-    );
+    await widget.linkOpener(supportUri);
   }
 
   String _languageLabel(AppLocalizations l10n, AppLocaleMode mode) {
@@ -331,13 +309,11 @@ class _SettingsValueRow extends StatelessWidget {
   const _SettingsValueRow({
     super.key,
     required this.title,
-    required this.subtitle,
     required this.value,
     required this.onTap,
   });
 
   final String title;
-  final String subtitle;
   final String value;
   final VoidCallback onTap;
 
@@ -346,7 +322,6 @@ class _SettingsValueRow extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(title),
-      subtitle: Text(subtitle),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -364,12 +339,10 @@ class _SettingsActionRow extends StatelessWidget {
   const _SettingsActionRow({
     super.key,
     required this.title,
-    required this.subtitle,
     required this.onTap,
   });
 
   final String title;
-  final String subtitle;
   final VoidCallback onTap;
 
   @override
@@ -377,7 +350,6 @@ class _SettingsActionRow extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(title),
-      subtitle: Text(subtitle),
       trailing: const Icon(Icons.chevron_right),
       onTap: onTap,
     );
