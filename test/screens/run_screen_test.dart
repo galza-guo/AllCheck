@@ -148,7 +148,11 @@ void main() {
       expect(readyVerdict.textAlign, TextAlign.center);
       expect(readyVerdict.textSpan!.toPlainText(), 'Ready to send email');
       expect(readyLead.text, 'Ready');
-      expect(readyLead.style?.fontStyle, FontStyle.italic);
+      expect(readyLead.style?.fontStyle, isNot(FontStyle.italic));
+      expect(readyLead.style?.fontWeight, FontWeight.w700);
+      final readyTail = readySpans.last as TextSpan;
+      expect(readyTail.text, ' to send email');
+      expect(readyTail.style?.fontWeight, isNot(FontWeight.w700));
       expect(find.text('2 of 2 checked'), findsNothing);
       expect(
         find.text('All set. You can move on or start over for a fresh pass.'),
@@ -202,7 +206,11 @@ void main() {
         'Not ready to send email',
       );
       expect(notReadyLead.text, 'Not ready');
-      expect(notReadyLead.style?.fontStyle, FontStyle.italic);
+      expect(notReadyLead.style?.fontStyle, isNot(FontStyle.italic));
+      expect(notReadyLead.style?.fontWeight, FontWeight.w700);
+      final notReadyTail = notReadySpans.last as TextSpan;
+      expect(notReadyTail.text, ' to send email');
+      expect(notReadyTail.style?.fontWeight, isNot(FontWeight.w700));
       expect(find.text('0 of 2 checked'), findsNothing);
       expect(
         tester

@@ -210,9 +210,7 @@ class _RunScreenState extends State<RunScreen>
                     progress: progress,
                     progressColor: progressColor,
                     backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    textStyle: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    textStyle: theme.textTheme.headlineSmall,
                     onLongPress: _usesLongPressReset
                         ? () => _handleStartOver(checklist.id)
                         : null,
@@ -611,9 +609,12 @@ class _BottomLine extends StatelessWidget {
       children: [
         TextSpan(
           text: emphasizedLabel,
-          style: baseStyle.copyWith(fontStyle: FontStyle.italic),
+          style: baseStyle.copyWith(fontWeight: FontWeight.w700),
         ),
-        TextSpan(text: trailingText),
+        TextSpan(
+          text: trailingText,
+          style: baseStyle.copyWith(fontWeight: FontWeight.w400),
+        ),
       ],
     );
 
