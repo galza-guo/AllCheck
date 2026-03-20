@@ -26,11 +26,13 @@ void main() {
       english.onboardingWelcome,
       "Welcome to AllCheck. Tap Leave Home to try your first checklist.",
     );
+    expect(english.onboardingFinishList, 'Check all items.');
     expect(english.onboardingReadyState, "You're ready to leave home.");
     expect(english.onboardingBackToLibrary, 'Back to your checklists.');
     expect(english.onboardingCreatePrompt, 'Now make your own.');
     expect(english.onboardingFinalFinish, "You're all set!");
     expect(english.onboardingAccessibleWelcomeAction, 'Open Leave Home');
+    expect(chinese.onboardingFinishList, '把所有项目都勾选。');
     expect(chinese.onboardingReadyContinue, '继续');
     expect(chinese.onboardingAccessibleCreateAction, '创建你自己的清单');
   });
@@ -55,8 +57,10 @@ void main() {
       ),
     );
 
-    expect(find.text('AllCheck'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('app-bar-logo')), findsOneWidget);
     expect(find.text('Leave Home'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.byType(OutlinedButton), findsOneWidget);
     expect(find.byIcon(Icons.add), findsOneWidget);
     expect(find.text('New checklist'), findsNothing);
     expect(
@@ -159,8 +163,11 @@ void main() {
       find.byKey(const ValueKey<String>('onboarding-overlay')),
       findsOneWidget,
     );
-    expect(find.byKey(OnboardingKeys.editTitleRow), findsOneWidget);
     expect(find.text("You're all set!"), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('onboarding-scrim')),
+      findsNothing,
+    );
     await tester.pump(const Duration(milliseconds: 1800));
 
     expect(find.text("You're all set!"), findsOneWidget);
@@ -310,9 +317,9 @@ void main() {
   );
 
   testWidgets(
-    'message box stays near the anchor without overlapping the highlighted area',
+    'finish checklist step places the message box inside the highlighted list area near the lower right',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 500));
+      await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final state = AppState.initialForTesting(
@@ -342,11 +349,11 @@ void main() {
             body: Stack(
               children: [
                 Align(
-                  alignment: Alignment.center,
+                  alignment: const Alignment(0, -0.35),
                   child: Container(
                     key: OnboardingKeys.runChecklistArea,
-                    width: 320,
-                    height: 150,
+                    width: 360,
+                    height: 220,
                     color: Colors.white,
                   ),
                 ),
@@ -371,15 +378,258 @@ void main() {
       final messageRect = tester.getRect(
         find.byKey(const ValueKey<String>('onboarding-message-box')),
       );
-      final highlightRect = tester.getRect(
+      final contentRect = tester.getRect(
         find.byKey(OnboardingKeys.runChecklistArea),
       );
-      final verticalSeparation = messageRect.bottom <= highlightRect.top
-          ? highlightRect.top - messageRect.bottom
-          : messageRect.top - highlightRect.bottom;
+      final highlightRect = contentRect.inflate(14);
 
-      expect(messageRect.overlaps(highlightRect), isFalse);
-      expect(verticalSeparation, lessThan(140));
+      expect(messageRect.overlaps(highlightRect), isTrue);
+      expect(messageRect.right, lessThanOrEqualTo(highlightRect.right));
+      expect(messageRect.bottom, lessThanOrEqualTo(highlightRect.bottom));
+      expect(messageRect.right, greaterThan(highlightRect.center.dx));
+      expect(messageRect.center.dy, greaterThan(highlightRect.center.dy));
+    },
+  );
+
+  testWidgets(
+    'ready, reset, and create steps keep the message box comfortably above their highlighted targets',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+      addTearDown(() {
+        tester.binding.setSurfaceSize(null);
+        tester.view.resetPadding();
+      });
+
+      Future<void> pumpStep({
+        required OnboardingStep step,
+        required GlobalKey targetKey,
+      }) async {
+        final state = AppState.initialForTesting(
+          [
+            Checklist(
+              id: 'leave-home',
+              title: 'Leave Home',
+              actionLabel: 'leave home',
+              items: const [ChecklistItem(id: 'keys', label: 'Keys')],
+              run: ChecklistRun(
+                checkedItemIds: const <String>{},
+                updatedAt: DateTime(2026, 3, 16),
+              ),
+            ),
+          ],
+          onboardingProgress: OnboardingProgress(
+            hasSeenOnboarding: false,
+            step: step,
+            hasShownLibraryPrompt: true,
+          ),
+        );
+
+        await tester.pumpWidget(
+          ChecklistApp(
+            appState: state,
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 32),
+                      child: Container(
+                        key: targetKey,
+                        width: 220,
+                        height: 52,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+
+      for (final entry in <(OnboardingStep, GlobalKey)>[
+        (OnboardingStep.readyState, OnboardingKeys.runVerdictBar),
+        (OnboardingStep.resetChecklist, OnboardingKeys.runResetButton),
+        (OnboardingStep.createChecklist, OnboardingKeys.libraryCreateButton),
+      ]) {
+        await pumpStep(step: entry.$1, targetKey: entry.$2);
+
+        final messageRect = tester.getRect(
+          find.byKey(const ValueKey<String>('onboarding-message-box')),
+        );
+        final targetRect = tester.getRect(find.byKey(entry.$2));
+
+        expect(
+          messageRect.bottom,
+          lessThanOrEqualTo(targetRect.top - 48),
+          reason:
+              'Expected ${entry.$1} message box to sit comfortably above its target',
+        );
+      }
+    },
+  );
+
+  testWidgets(
+    'all highlighted onboarding steps keep the message box clear of the highlighted bounds',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+      addTearDown(() {
+        tester.binding.setSurfaceSize(null);
+        tester.view.resetPadding();
+      });
+
+      Future<void> pumpStep({
+        required OnboardingStep step,
+        required GlobalKey targetKey,
+        required Alignment alignment,
+        required Size size,
+      }) async {
+        final state = AppState.initialForTesting(
+          [
+            Checklist(
+              id: 'leave-home',
+              title: 'Leave Home',
+              actionLabel: 'leave home',
+              items: const [ChecklistItem(id: 'keys', label: 'Keys')],
+              run: ChecklistRun(
+                checkedItemIds: const <String>{},
+                updatedAt: DateTime(2026, 3, 16),
+              ),
+            ),
+          ],
+          onboardingProgress: OnboardingProgress(
+            hasSeenOnboarding: false,
+            step: step,
+            hasShownLibraryPrompt: true,
+          ),
+        );
+
+        await tester.pumpWidget(
+          ChecklistApp(
+            appState: state,
+            home: Scaffold(
+              body: SafeArea(
+                child: Stack(
+                  children: [
+                    Align(
+                      alignment: alignment,
+                      child: Container(
+                        key: targetKey,
+                        width: size.width,
+                        height: size.height,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      final cases =
+          <
+            ({
+              OnboardingStep step,
+              GlobalKey key,
+              Alignment alignment,
+              Size size,
+              bool shouldOverlap,
+              bool shouldSitAbove,
+            })
+          >[
+            (
+              step: OnboardingStep.welcome,
+              key: OnboardingKeys.libraryLeaveHomeRow,
+              alignment: const Alignment(0, -0.7),
+              size: const Size(260, 64),
+              shouldOverlap: false,
+              shouldSitAbove: false,
+            ),
+            (
+              step: OnboardingStep.checkFirstItem,
+              key: OnboardingKeys.runFirstItemRow,
+              alignment: const Alignment(0, -0.6),
+              size: const Size(280, 64),
+              shouldOverlap: false,
+              shouldSitAbove: false,
+            ),
+            (
+              step: OnboardingStep.uncheckFirstItem,
+              key: OnboardingKeys.runFirstItemRow,
+              alignment: const Alignment(0, -0.6),
+              size: const Size(280, 64),
+              shouldOverlap: false,
+              shouldSitAbove: false,
+            ),
+            (
+              step: OnboardingStep.finishChecklist,
+              key: OnboardingKeys.runChecklistArea,
+              alignment: Alignment.center,
+              size: const Size(360, 180),
+              shouldOverlap: true,
+              shouldSitAbove: false,
+            ),
+            (
+              step: OnboardingStep.readyState,
+              key: OnboardingKeys.runVerdictBar,
+              alignment: const Alignment(0, 0.85),
+              size: const Size(240, 56),
+              shouldOverlap: false,
+              shouldSitAbove: true,
+            ),
+            (
+              step: OnboardingStep.resetChecklist,
+              key: OnboardingKeys.runResetButton,
+              alignment: const Alignment(0, 0.75),
+              size: const Size(56, 56),
+              shouldOverlap: false,
+              shouldSitAbove: true,
+            ),
+            (
+              step: OnboardingStep.createChecklist,
+              key: OnboardingKeys.libraryCreateButton,
+              alignment: const Alignment(0, 0.88),
+              size: const Size(56, 56),
+              shouldOverlap: false,
+              shouldSitAbove: true,
+            ),
+          ];
+
+      for (final testCase in cases) {
+        await pumpStep(
+          step: testCase.step,
+          targetKey: testCase.key,
+          alignment: testCase.alignment,
+          size: testCase.size,
+        );
+
+        final messageRect = tester.getRect(
+          find.byKey(const ValueKey<String>('onboarding-message-box')),
+        );
+        final targetRect = tester.getRect(find.byKey(testCase.key));
+
+        expect(
+          messageRect.overlaps(targetRect),
+          testCase.shouldOverlap,
+          reason: testCase.shouldOverlap
+              ? 'Expected ${testCase.step} message box to overlap target'
+              : 'Expected ${testCase.step} message box not to overlap target',
+        );
+
+        if (testCase.shouldSitAbove) {
+          expect(
+            messageRect.bottom,
+            lessThanOrEqualTo(targetRect.top - 8),
+            reason: 'Expected ${testCase.step} message box above target',
+          );
+        }
+      }
     },
   );
 
@@ -497,6 +747,10 @@ void main() {
 
         expect(find.byType(EditScreen), findsOneWidget);
         expect(find.text("You're all set!"), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('onboarding-scrim')),
+          findsNothing,
+        );
         expect(state.isOnboardingActive, isTrue);
         await tester.pump(const Duration(milliseconds: 1800));
         expect(find.text("You're all set!"), findsOneWidget);

@@ -165,7 +165,7 @@ void main() {
     ).pop();
     await tester.pumpAndSettle();
 
-    expect(find.text('妥妥单'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('app-bar-logo')), findsOneWidget);
   });
 
   testWidgets('changing reset behavior applies to newly opened checklist runs', (

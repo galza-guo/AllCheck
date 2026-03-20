@@ -18,28 +18,62 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('centers a short library list when it fits on one screen', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final state = AppState.initialForTesting([
+      _checklist(id: 'first', title: 'Leave Home'),
+      _checklist(id: 'second', title: 'Send Email'),
+    ]);
+
+    await tester.pumpWidget(ChecklistApp(appState: state));
+
+    final appBarBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
+    final firstRowTop = tester
+        .getTopLeft(
+          find.byKey(const ValueKey<String>('library-row-surface-first')),
+        )
+        .dy;
+
+    expect(firstRowTop - appBarBottom, greaterThan(100));
+  });
+
+  testWidgets('keeps a tall library list top-aligned when it needs scrolling', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final state = AppState.initialForTesting([
+      for (var index = 0; index < 9; index += 1)
+        _checklist(id: 'list-$index', title: 'Checklist ${index + 1}'),
+    ]);
+
+    await tester.pumpWidget(ChecklistApp(appState: state));
+
+    final appBarBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
+    final firstRowTop = tester
+        .getTopLeft(
+          find.byKey(const ValueKey<String>('library-row-surface-list-0')),
+        )
+        .dy;
+
+    expect(firstRowTop - appBarBottom, lessThan(40));
+  });
+
   testWidgets('shows only checklist names on the library screen', (
     tester,
   ) async {
-    final checklist = Checklist(
-      id: 'leave-home',
-      title: 'Leave Home',
-      actionLabel: 'leave home',
-      items: const [
-        ChecklistItem(id: 'keys', label: 'Keys'),
-        ChecklistItem(id: 'wallet', label: 'Wallet'),
-      ],
-      run: ChecklistRun(
-        checkedItemIds: {'keys'},
-        updatedAt: DateTime(2026, 3, 16),
-      ),
-    );
+    final checklist = _checklist(id: 'leave-home', title: 'Leave Home');
 
     await tester.pumpWidget(
       ChecklistApp(appState: AppState.initialForTesting([checklist])),
     );
 
-    expect(find.text('AllCheck'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('app-bar-logo')), findsOneWidget);
     expect(find.text('Leave Home'), findsOneWidget);
     expect(
       tester.widget<Text>(find.text('Leave Home')).textAlign,
@@ -59,6 +93,8 @@ void main() {
     expect(find.text('Not ready to leave home'), findsNothing);
     expect(find.text('New checklist'), findsNothing);
     expect(find.byType(PopupMenuButton<Object?>), findsNothing);
+    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.byType(OutlinedButton), findsOneWidget);
     expect(find.byIcon(Icons.add), findsOneWidget);
     expect(
       tester
@@ -153,9 +189,12 @@ void main() {
 
       expect(find.byType(ReorderableListView), findsNothing);
       expect(find.byType(Slidable), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
       expect(
         tester
-            .widget<FloatingActionButton>(find.byType(FloatingActionButton))
+            .widget<OutlinedButton>(
+              find.byKey(OnboardingKeys.libraryCreateButton),
+            )
             .onPressed,
         isNull,
       );
@@ -173,13 +212,15 @@ void main() {
 
       expect(
         tester
-            .widget<FloatingActionButton>(find.byType(FloatingActionButton))
+            .widget<OutlinedButton>(
+              find.byKey(OnboardingKeys.libraryCreateButton),
+            )
             .onPressed,
         isNotNull,
       );
       expect(
         tester.getCenter(find.byKey(OnboardingKeys.libraryCreateButton)),
-        tester.getCenter(find.byType(FloatingActionButton)),
+        tester.getCenter(find.byType(OutlinedButton)),
       );
     },
   );
@@ -252,6 +293,22 @@ void main() {
     expect(find.byType(EditScreen), findsNothing);
     expect(find.byType(LibraryScreen), findsOneWidget);
   });
+}
+
+Checklist _checklist({required String id, required String title}) {
+  return Checklist(
+    id: id,
+    title: title,
+    actionLabel: title.toLowerCase(),
+    items: const [
+      ChecklistItem(id: 'first-item', label: 'First item'),
+      ChecklistItem(id: 'second-item', label: 'Second item'),
+    ],
+    run: ChecklistRun(
+      checkedItemIds: {'first-item'},
+      updatedAt: DateTime(2026, 3, 16),
+    ),
+  );
 }
 
 class DelayedNavigationAppState extends AppState {
