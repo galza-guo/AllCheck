@@ -56,7 +56,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             child: Image.asset(
               'assets/branding/allset_wordmark.png',
               key: _appBarLogoKey,
-              height: 34,
+              height: 50,
               fit: BoxFit.contain,
               filterQuality: FilterQuality.high,
             ),

@@ -74,6 +74,12 @@ void main() {
     );
 
     expect(find.byKey(const ValueKey<String>('app-bar-logo')), findsOneWidget);
+    expect(
+      tester
+          .widget<Image>(find.byKey(const ValueKey<String>('app-bar-logo')))
+          .height,
+      50,
+    );
     expect(find.text('Leave Home'), findsOneWidget);
     expect(
       tester.widget<Text>(find.text('Leave Home')).textAlign,
