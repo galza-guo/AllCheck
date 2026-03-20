@@ -37,6 +37,45 @@ void main() {
     expect(chinese.onboardingAccessibleCreateAction, '创建你自己的清单');
   });
 
+  testWidgets('applies larger global type and app bar icon sizing', (
+    tester,
+  ) async {
+    double? bodyMediumSize;
+    double? titleMediumSize;
+    double? appBarActionIconSize;
+
+    await tester.pumpWidget(
+      ChecklistApp(
+        appState: AppState.initialForTesting(const []),
+        home: Scaffold(
+          appBar: AppBar(
+            actions: [
+              Builder(
+                builder: (context) {
+                  appBarActionIconSize =
+                      Theme.of(context).appBarTheme.actionsIconTheme?.size;
+                  return const SizedBox.shrink();
+                },
+              ),
+            ],
+          ),
+          body: Builder(
+            builder: (context) {
+              final theme = Theme.of(context);
+              bodyMediumSize = theme.textTheme.bodyMedium?.fontSize;
+              titleMediumSize = theme.textTheme.titleMedium?.fontSize;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(bodyMediumSize, 16);
+    expect(titleMediumSize, 18);
+    expect(appBarActionIconSize, 26);
+  });
+
   testWidgets('shows the onboarding welcome overlay on first launch', (
     tester,
   ) async {
