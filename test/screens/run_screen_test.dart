@@ -8,6 +8,7 @@ import 'package:checklist/src/models/checklist.dart';
 import 'package:checklist/src/models/checklist_item.dart';
 import 'package:checklist/src/models/onboarding_progress.dart';
 import 'package:checklist/src/models/checklist_run.dart';
+import 'package:checklist/src/screens/edit_screen.dart';
 import 'package:checklist/src/screens/library_screen.dart';
 import 'package:checklist/src/screens/run_screen.dart';
 import 'package:checklist/src/shake_reset_controller.dart';
@@ -79,7 +80,7 @@ void main() {
     );
   });
 
-  testWidgets('shows checklist actions inside the run screen menu', (
+  testWidgets('shows a single edit action in the run screen top bar', (
     tester,
   ) async {
     final checklist = Checklist(
@@ -101,14 +102,15 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byIcon(Icons.more_horiz));
+    expect(find.byType(PopupMenuButton<Object?>), findsNothing);
+    expect(find.byIcon(Icons.more_horiz), findsNothing);
+    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+    expect(find.text('Share'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pumpAndSettle();
 
-    expect(find.text('Edit'), findsOneWidget);
-    expect(find.text('Share'), findsOneWidget);
-    expect(find.text('Start over'), findsNothing);
-    expect(find.text('Duplicate'), findsNothing);
-    expect(find.text('Delete'), findsNothing);
+    expect(find.byType(EditScreen), findsOneWidget);
   });
 
   testWidgets(
@@ -292,7 +294,7 @@ void main() {
     },
   );
 
-  testWidgets('hides the overflow menu during onboarding', (tester) async {
+  testWidgets('hides the edit action during onboarding', (tester) async {
     final checklist = starterChecklists().first;
     final state = AppState.initialForTesting(
       starterChecklists(),
@@ -310,6 +312,7 @@ void main() {
       ),
     );
 
+    expect(find.byIcon(Icons.edit_outlined), findsNothing);
     expect(find.byIcon(Icons.more_horiz), findsNothing);
   });
 
@@ -357,58 +360,57 @@ void main() {
     expect(state.checklistById(readyChecklist.id).run.checkedItemIds, isEmpty);
   });
 
-  testWidgets(
-    'repeated onboarding reset triggers only run one reset flow',
-    (tester) async {
-      final readyChecklist = starterChecklists().first.copyWith(
-        run: ChecklistRun(
-          checkedItemIds: {
-            'leave-home-item-0',
-            'leave-home-item-1',
-            'leave-home-item-2',
-            'leave-home-item-3',
-          },
-          updatedAt: DateTime(2026, 3, 17),
-        ),
-      );
-      final state = TrackingAppState(
-        checklists: [readyChecklist, ...starterChecklists().skip(1)],
-        onboardingProgress: const OnboardingProgress(
-          hasSeenOnboarding: false,
-          step: OnboardingStep.resetChecklist,
-          hasShownLibraryPrompt: false,
-        ),
-        startOverGate: Completer<void>(),
-      );
-      final controller = StreamController<void>();
-      addTearDown(controller.close);
+  testWidgets('repeated onboarding reset triggers only run one reset flow', (
+    tester,
+  ) async {
+    final readyChecklist = starterChecklists().first.copyWith(
+      run: ChecklistRun(
+        checkedItemIds: {
+          'leave-home-item-0',
+          'leave-home-item-1',
+          'leave-home-item-2',
+          'leave-home-item-3',
+        },
+        updatedAt: DateTime(2026, 3, 17),
+      ),
+    );
+    final state = TrackingAppState(
+      checklists: [readyChecklist, ...starterChecklists().skip(1)],
+      onboardingProgress: const OnboardingProgress(
+        hasSeenOnboarding: false,
+        step: OnboardingStep.resetChecklist,
+        hasShownLibraryPrompt: false,
+      ),
+      startOverGate: Completer<void>(),
+    );
+    final controller = StreamController<void>();
+    addTearDown(controller.close);
 
-      await tester.pumpWidget(
-        ChecklistApp(
-          appState: state,
-          home: _PushOnboardingRunOnMount(
+    await tester.pumpWidget(
+      ChecklistApp(
+        appState: state,
+        home: _PushOnboardingRunOnMount(
+          checklistId: readyChecklist.id,
+          child: RunScreen(
             checklistId: readyChecklist.id,
-            child: RunScreen(
-              checklistId: readyChecklist.id,
-              hiddenResetMode: HiddenResetMode.shake,
-              shakeResetEvents: controller.stream,
-            ),
+            hiddenResetMode: HiddenResetMode.shake,
+            shakeResetEvents: controller.stream,
           ),
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      controller.add(null);
-      controller.add(null);
-      await tester.pump();
-      state.startOverGate!.complete();
-      await tester.pumpAndSettle();
+    controller.add(null);
+    controller.add(null);
+    await tester.pump();
+    state.startOverGate!.complete();
+    await tester.pumpAndSettle();
 
-      expect(state.startOverCalls, 1);
-      expect(find.byType(RunScreen), findsNothing);
-      expect(find.byType(LibraryScreen), findsOneWidget);
-    },
-  );
+    expect(state.startOverCalls, 1);
+    expect(find.byType(RunScreen), findsNothing);
+    expect(find.byType(LibraryScreen), findsOneWidget);
+  });
 }
 
 class _PushOnboardingRunOnMount extends StatefulWidget {
@@ -421,7 +423,8 @@ class _PushOnboardingRunOnMount extends StatefulWidget {
   final Widget child;
 
   @override
-  State<_PushOnboardingRunOnMount> createState() => _PushOnboardingRunOnMountState();
+  State<_PushOnboardingRunOnMount> createState() =>
+      _PushOnboardingRunOnMountState();
 }
 
 class _PushOnboardingRunOnMountState extends State<_PushOnboardingRunOnMount> {
@@ -440,11 +443,9 @@ class _PushOnboardingRunOnMountState extends State<_PushOnboardingRunOnMount> {
         return;
       }
 
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => widget.child,
-        ),
-      );
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => widget.child));
     });
   }
 

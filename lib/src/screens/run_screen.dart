@@ -2,17 +2,13 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../app_scope.dart';
 import '../l10n.dart';
-import '../models/checklist.dart';
 import '../models/onboarding_progress.dart';
 import '../onboarding/onboarding_keys.dart';
 import '../shake_reset_controller.dart';
 import 'edit_screen.dart';
-
-enum _RunMenuAction { edit, share }
 
 class RunScreen extends StatefulWidget {
   const RunScreen({
@@ -118,38 +114,21 @@ class _RunScreenState extends State<RunScreen>
         actions: isOnboardingActive
             ? null
             : [
-                PopupMenuButton<_RunMenuAction>(
-                  icon: const Icon(Icons.more_horiz),
-                  onSelected: (action) async {
-                    switch (action) {
-                      case _RunMenuAction.edit:
-                        final result = await Navigator.of(context)
-                            .push<EditScreenResult>(
-                              MaterialPageRoute<EditScreenResult>(
-                                builder: (_) =>
-                                    EditScreen(checklistId: checklist.id),
-                              ),
-                            );
-                        if (result == EditScreenResult.deleted &&
-                            context.mounted) {
-                          Navigator.of(context).pop();
-                        }
-                      case _RunMenuAction.share:
-                        await SharePlus.instance.share(
-                          ShareParams(text: _buildShareText(checklist)),
+                IconButton(
+                  icon: const Icon(Icons.edit_outlined),
+                  tooltip: context.l10n.edit,
+                  onPressed: () async {
+                    final result = await Navigator.of(context)
+                        .push<EditScreenResult>(
+                          MaterialPageRoute<EditScreenResult>(
+                            builder: (_) =>
+                                EditScreen(checklistId: checklist.id),
+                          ),
                         );
+                    if (result == EditScreenResult.deleted && context.mounted) {
+                      Navigator.of(context).pop();
                     }
                   },
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: _RunMenuAction.edit,
-                      child: Text(context.l10n.edit),
-                    ),
-                    PopupMenuItem(
-                      value: _RunMenuAction.share,
-                      child: Text(context.l10n.share),
-                    ),
-                  ],
                 ),
               ],
       ),
@@ -384,17 +363,6 @@ class _StartOverIconButton extends StatelessWidget {
       ),
     );
   }
-}
-
-String _buildShareText(Checklist checklist) {
-  final lines = <String>[checklist.title, ''];
-
-  for (final item in checklist.items) {
-    final checked = checklist.run.checkedItemIds.contains(item.id);
-    lines.add('${checked ? '[x]' : '[ ]'} ${item.label}');
-  }
-
-  return lines.join('\n');
 }
 
 class _ChecklistItemRow extends StatefulWidget {
