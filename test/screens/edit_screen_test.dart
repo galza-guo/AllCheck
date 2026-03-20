@@ -14,22 +14,18 @@ void main() {
     final state = AppState.initialForTesting([]);
 
     await tester.pumpWidget(
-      ChecklistApp(
-        appState: state,
-        home: const EditScreen(),
-      ),
+      ChecklistApp(appState: state, home: const EditScreen()),
     );
 
     expect(find.text('Title'), findsOneWidget);
     expect(find.text('Action'), findsOneWidget);
     expect(find.text('Add'), findsOneWidget);
-    expect(find.text('Save'), findsOneWidget);
+    expect(find.byKey(EditScreen.saveButtonKey), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     expect(find.text('Delete checklist'), findsNothing);
+    expect(find.byKey(EditScreen.deleteButtonKey), findsNothing);
 
-    await tester.enterText(
-      find.byKey(EditScreen.titleFieldKey),
-      'Bedtime',
-    );
+    await tester.enterText(find.byKey(EditScreen.titleFieldKey), 'Bedtime');
     await tester.enterText(
       find.byKey(EditScreen.actionFieldKey),
       'go to sleep',
@@ -38,7 +34,7 @@ void main() {
       find.byKey(const ValueKey<String>('item-field-0')),
       'Lock the doors',
     );
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.byKey(EditScreen.saveButtonKey));
     await tester.pumpAndSettle();
 
     expect(state.checklists, hasLength(1));
@@ -55,9 +51,7 @@ void main() {
       id: 'send-email',
       title: 'Send Email',
       actionLabel: 'send email',
-      items: const [
-        ChecklistItem(id: 'recipient', label: 'Recipient'),
-      ],
+      items: const [ChecklistItem(id: 'recipient', label: 'Recipient')],
       run: ChecklistRun(
         checkedItemIds: const <String>{},
         updatedAt: DateTime(2026, 3, 16),
@@ -72,7 +66,10 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Delete').first);
+    expect(find.byKey(EditScreen.deleteButtonKey), findsOneWidget);
+    expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+
+    await tester.tap(find.byKey(EditScreen.deleteButtonKey));
     await tester.pumpAndSettle();
 
     expect(find.text('Delete checklist?'), findsOneWidget);
@@ -83,6 +80,51 @@ void main() {
 
     expect(state.checklists, isEmpty);
   });
+
+  testWidgets(
+    'aligns item fields with title and action inputs while keeping tools on the left',
+    (tester) async {
+      final checklist = Checklist(
+        id: 'leave-home',
+        title: 'Leave Home',
+        actionLabel: 'leave home',
+        items: const [ChecklistItem(id: 'first', label: 'Keys')],
+        run: ChecklistRun(
+          checkedItemIds: const <String>{},
+          updatedAt: DateTime(2026, 3, 16),
+        ),
+      );
+      final state = AppState.initialForTesting([checklist]);
+
+      await tester.pumpWidget(
+        ChecklistApp(
+          appState: state,
+          home: const EditScreen(checklistId: 'leave-home'),
+        ),
+      );
+
+      final titleFieldX = tester
+          .getTopLeft(find.byKey(EditScreen.titleFieldKey))
+          .dx;
+      final actionFieldX = tester
+          .getTopLeft(find.byKey(EditScreen.actionFieldKey))
+          .dx;
+      final itemFieldX = tester
+          .getTopLeft(find.byKey(const ValueKey<String>('item-field-0')))
+          .dx;
+      final dragHandleX = tester
+          .getCenter(find.byKey(const ValueKey<String>('item-drag-first')))
+          .dx;
+      final removeButtonX = tester
+          .getCenter(find.byKey(const ValueKey<String>('item-remove-first')))
+          .dx;
+
+      expect(actionFieldX, titleFieldX);
+      expect(itemFieldX, titleFieldX);
+      expect(dragHandleX, lessThan(itemFieldX));
+      expect(removeButtonX, lessThan(itemFieldX));
+    },
+  );
 
   testWidgets('reorders items before saving', (tester) async {
     final checklist = Checklist(
@@ -116,13 +158,13 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.byKey(EditScreen.saveButtonKey));
     await tester.pumpAndSettle();
 
-    expect(
-      state.checklists.single.items.map((item) => item.label).toList(),
-      ['Wallet', 'Keys'],
-    );
+    expect(state.checklists.single.items.map((item) => item.label).toList(), [
+      'Wallet',
+      'Keys',
+    ]);
   });
 
   testWidgets('prompts to save or discard when leaving with unsaved changes', (
@@ -132,9 +174,7 @@ void main() {
       id: 'leave-home',
       title: 'Leave Home',
       actionLabel: 'leave home',
-      items: const [
-        ChecklistItem(id: 'keys', label: 'Keys'),
-      ],
+      items: const [ChecklistItem(id: 'keys', label: 'Keys')],
       run: ChecklistRun(
         checkedItemIds: const <String>{},
         updatedAt: DateTime(2026, 3, 16),
@@ -163,10 +203,7 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.byKey(EditScreen.titleFieldKey),
-      'Leave Later',
-    );
+    await tester.enterText(find.byKey(EditScreen.titleFieldKey), 'Leave Later');
     await tester.pump();
 
     await tester.pageBack();
@@ -178,26 +215,24 @@ void main() {
     expect(find.text('Cancel'), findsOneWidget);
   });
 
-  testWidgets('mounts the title row onboarding target during editor completion', (
-    tester,
-  ) async {
-    final state = AppState.initialForTesting(
-      [],
-      onboardingProgress: const OnboardingProgress(
-        hasSeenOnboarding: false,
-        step: OnboardingStep.editorCompletion,
-        hasShownLibraryPrompt: true,
-      ),
-    );
+  testWidgets(
+    'mounts the title row onboarding target during editor completion',
+    (tester) async {
+      final state = AppState.initialForTesting(
+        [],
+        onboardingProgress: const OnboardingProgress(
+          hasSeenOnboarding: false,
+          step: OnboardingStep.editorCompletion,
+          hasShownLibraryPrompt: true,
+        ),
+      );
 
-    await tester.pumpWidget(
-      ChecklistApp(
-        appState: state,
-        home: const EditScreen(),
-      ),
-    );
+      await tester.pumpWidget(
+        ChecklistApp(appState: state, home: const EditScreen()),
+      );
 
-    expect(find.byKey(OnboardingKeys.editTitleRow), findsOneWidget);
-    expect(find.byKey(EditScreen.titleFieldKey), findsOneWidget);
-  });
+      expect(find.byKey(OnboardingKeys.editTitleRow), findsOneWidget);
+      expect(find.byKey(EditScreen.titleFieldKey), findsOneWidget);
+    },
+  );
 }

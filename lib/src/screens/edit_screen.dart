@@ -8,25 +8,21 @@ import '../onboarding/onboarding_keys.dart';
 enum EditScreenResult { deleted }
 
 class EditScreen extends StatefulWidget {
-  const EditScreen({
-    super.key,
-    this.checklistId,
-  });
+  const EditScreen({super.key, this.checklistId});
 
   final String? checklistId;
 
   static const titleFieldKey = ValueKey<String>('checklist-title-field');
   static const actionFieldKey = ValueKey<String>('checklist-action-field');
+  static const saveButtonKey = ValueKey<String>('edit-save-button');
+  static const deleteButtonKey = ValueKey<String>('edit-delete-button');
 
   @override
   State<EditScreen> createState() => _EditScreenState();
 }
 
 class _EditableItem {
-  _EditableItem({
-    required this.id,
-    required this.controller,
-  });
+  _EditableItem({required this.id, required this.controller});
 
   final String id;
   final TextEditingController controller;
@@ -105,6 +101,15 @@ class _EditScreenState extends State<EditScreen> {
           title: Text(
             isEditing ? context.l10n.editChecklist : context.l10n.newChecklist,
           ),
+          actions: [
+            if (isEditing)
+              IconButton(
+                key: EditScreen.deleteButtonKey,
+                tooltip: context.l10n.delete,
+                onPressed: _deleteChecklist,
+                icon: const Icon(Icons.delete_outline),
+              ),
+          ],
         ),
         body: SafeArea(
           child: Form(
@@ -159,9 +164,7 @@ class _EditScreenState extends State<EditScreen> {
                       padding: const EdgeInsets.only(top: 4, bottom: 12),
                       child: Text(
                         context.l10n.addAtLeastOneItem,
-                        style: TextStyle(
-                          color: theme.colorScheme.error,
-                        ),
+                        style: TextStyle(color: theme.colorScheme.error),
                       ),
                     ),
                   Align(
@@ -173,22 +176,16 @@ class _EditScreenState extends State<EditScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: _save,
-                    child: Text(context.l10n.save),
-                  ),
-                  if (isEditing) ...[
-                    const SizedBox(height: 20),
-                    FilledButton.tonal(
-                      onPressed: _deleteChecklist,
-                      style: FilledButton.styleFrom(
-                        foregroundColor: theme.colorScheme.error,
-                        backgroundColor:
-                            theme.colorScheme.errorContainer.withValues(alpha: 0.4),
-                      ),
-                      child: Text(context.l10n.delete),
+                  Align(
+                    alignment: Alignment.center,
+                    child: _GhostCircleIconButton(
+                      buttonKey: EditScreen.saveButtonKey,
+                      tooltip: context.l10n.save,
+                      icon: Icons.check_rounded,
+                      onPressed: _save,
                     ),
-                  ],
+                  ),
+                  const SizedBox(height: 8),
                 ],
               ),
               itemCount: _items.length,
@@ -354,18 +351,18 @@ class _EditScreenState extends State<EditScreen> {
           content: Text(context.l10n.unsavedChangesBody),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(dialogContext)
-                  .pop(_PendingExitAction.cancel),
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(_PendingExitAction.cancel),
               child: Text(context.l10n.cancel),
             ),
             TextButton(
-              onPressed: () => Navigator.of(dialogContext)
-                  .pop(_PendingExitAction.discard),
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(_PendingExitAction.discard),
               child: Text(context.l10n.discard),
             ),
             FilledButton(
-              onPressed: () => Navigator.of(dialogContext)
-                  .pop(_PendingExitAction.save),
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(_PendingExitAction.save),
               child: Text(context.l10n.save),
             ),
           ],
@@ -406,11 +403,66 @@ class _EditScreenState extends State<EditScreen> {
   }
 }
 
-class _CompactFieldRow extends StatelessWidget {
-  const _CompactFieldRow({
-    required this.label,
-    required this.child,
+class _GhostCircleIconButton extends StatelessWidget {
+  const _GhostCircleIconButton({
+    required this.buttonKey,
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
   });
+
+  final Key buttonKey;
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Tooltip(
+      message: tooltip,
+      child: OutlinedButton(
+        key: buttonKey,
+        onPressed: onPressed,
+        style: ButtonStyle(
+          fixedSize: const WidgetStatePropertyAll(Size.square(56)),
+          padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+          backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+          side: WidgetStateProperty.resolveWith((states) {
+            final color = states.contains(WidgetState.disabled)
+                ? theme.colorScheme.outlineVariant.withValues(alpha: 0.45)
+                : theme.colorScheme.outlineVariant.withValues(alpha: 0.9);
+            return BorderSide(color: color, width: 1.2);
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            return states.contains(WidgetState.disabled)
+                ? theme.colorScheme.outline.withValues(alpha: 0.4)
+                : theme.colorScheme.outline.withValues(alpha: 0.82);
+          }),
+          overlayColor: WidgetStateProperty.resolveWith((states) {
+            if (!states.contains(WidgetState.pressed) &&
+                !states.contains(WidgetState.hovered) &&
+                !states.contains(WidgetState.focused)) {
+              return Colors.transparent;
+            }
+            return theme.colorScheme.outlineVariant.withValues(alpha: 0.12);
+          }),
+          shape: const WidgetStatePropertyAll(CircleBorder()),
+          tapTargetSize: MaterialTapTargetSize.padded,
+        ),
+        child: Icon(icon, size: 28),
+      ),
+    );
+  }
+}
+
+class _CompactFieldRow extends StatelessWidget {
+  const _CompactFieldRow({required this.label, required this.child});
+
+  static const labelWidth = 60.0;
+  static const gap = 12.0;
+  static const fieldInsetWidth = labelWidth + gap;
 
   final String label;
   final Widget child;
@@ -421,15 +473,15 @@ class _CompactFieldRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         SizedBox(
-          width: 60,
+          width: labelWidth,
           child: Text(
             label,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: gap),
         Expanded(child: child),
       ],
     );
@@ -455,42 +507,45 @@ class _ItemEditorRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         SizedBox(
-          width: 28,
-          child: Text(
-            '${index + 1}',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+          width: _CompactFieldRow.fieldInsetWidth,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              ReorderableDragStartListener(
+                key: ValueKey<String>('item-drag-${item.id}'),
+                index: index,
+                child: Tooltip(
+                  message: context.l10n.reorderItemTooltip,
+                  child: const SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: Icon(Icons.drag_handle_rounded, size: 18),
+                  ),
+                ),
+              ),
+              Tooltip(
+                message: context.l10n.removeItemTooltip,
+                child: InkResponse(
+                  key: ValueKey<String>('item-remove-${item.id}'),
+                  onTap: onRemove,
+                  radius: 18,
+                  child: const SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: Icon(Icons.close_rounded, size: 16),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(width: 10),
         Expanded(
           child: TextFormField(
             key: ValueKey<String>('item-field-$index'),
             controller: item.controller,
-            decoration: InputDecoration(
-              hintText: context.l10n.itemPlaceholder,
-            ),
+            decoration: InputDecoration(hintText: context.l10n.itemPlaceholder),
             onChanged: (_) => onChanged(),
           ),
-        ),
-        const SizedBox(width: 8),
-        ReorderableDragStartListener(
-          key: ValueKey<String>('item-drag-${item.id}'),
-          index: index,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            child: Tooltip(
-              message: context.l10n.reorderItemTooltip,
-              child: const Icon(Icons.drag_handle),
-            ),
-          ),
-        ),
-        IconButton(
-          tooltip: context.l10n.removeItemTooltip,
-          onPressed: onRemove,
-          icon: const Icon(Icons.close),
         ),
       ],
     );
