@@ -219,7 +219,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingUncheck => '改主意了？再点一下就能取消勾选。';
 
   @override
-  String get onboardingFinishList => '把剩下的都勾完。';
+  String get onboardingFinishList => '把所有项目都勾选。';
 
   @override
   String get onboardingReadyState => '你已经可以出门了。';
@@ -252,7 +252,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingAccessibleUncheckAction => '取消第一项勾选';
 
   @override
-  String get onboardingAccessibleFinishListAction => '勾选剩余项目';
+  String get onboardingAccessibleFinishListAction => '勾选所有项目';
 
   @override
   String get onboardingAccessibleResetAction => '重新开始';

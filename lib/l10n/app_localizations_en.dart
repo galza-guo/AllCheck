@@ -239,7 +239,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changed your mind? Tap it again to uncheck it.';
 
   @override
-  String get onboardingFinishList => 'Check the rest of the list.';
+  String get onboardingFinishList => 'Check all items.';
 
   @override
   String get onboardingReadyState => 'You\'re ready to leave home.';
@@ -274,8 +274,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingAccessibleUncheckAction => 'Uncheck the first item';
 
   @override
-  String get onboardingAccessibleFinishListAction =>
-      'Check the rest of the list';
+  String get onboardingAccessibleFinishListAction => 'Check all items';
 
   @override
   String get onboardingAccessibleResetAction => 'Start Over';

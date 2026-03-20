@@ -525,14 +525,17 @@ class _ItemEditorRow extends StatelessWidget {
               ),
               Tooltip(
                 message: context.l10n.removeItemTooltip,
-                child: InkResponse(
-                  key: ValueKey<String>('item-remove-${item.id}'),
-                  onTap: onRemove,
-                  radius: 18,
-                  child: const SizedBox(
-                    width: 28,
-                    height: 28,
-                    child: Icon(Icons.close_rounded, size: 16),
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: InkResponse(
+                    key: ValueKey<String>('item-remove-${item.id}'),
+                    onTap: onRemove,
+                    radius: 18,
+                    child: const SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: Icon(Icons.close_rounded, size: 16),
+                    ),
                   ),
                 ),
               ),

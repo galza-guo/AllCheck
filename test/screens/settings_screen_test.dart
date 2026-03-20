@@ -54,6 +54,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text('Settings'), findsNothing);
     expect(
       find.byKey(const ValueKey<String>('settings-header')),
       findsOneWidget,
@@ -62,6 +63,21 @@ void main() {
       find.byKey(const ValueKey<String>('settings-header-icon')),
       findsOneWidget,
     );
+    expect(
+      tester
+          .widget<Image>(find.byKey(const ValueKey<String>('settings-header-icon')))
+          .image,
+      isA<AssetImage>().having(
+        (image) => image.assetName,
+        'assetName',
+        'assets/branding/allset_wordmark.png',
+      ),
+    );
+    final headerImageSize = tester.getSize(
+      find.byKey(const ValueKey<String>('settings-header-icon')),
+    );
+    expect(headerImageSize.height, 76);
+    expect(headerImageSize.width, greaterThan(180));
     expect(find.text('Preferences'), findsOneWidget);
     expect(find.text('Onboarding'), findsNothing);
     expect(find.text('About'), findsOneWidget);
@@ -188,7 +204,11 @@ void main() {
       await tester.tap(find.text('中文').last);
       await tester.pumpAndSettle();
 
-      expect(find.text('设置'), findsOneWidget);
+      expect(find.text('偏好'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('settings-header-icon')),
+        findsOneWidget,
+      );
 
       Navigator.of(
         tester.element(find.byType(SettingsScreen)),
@@ -267,7 +287,12 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('settings-replay-row')));
+    final replayRowFinder = find.byKey(
+      const ValueKey<String>('settings-replay-row'),
+    );
+    await tester.ensureVisible(replayRowFinder);
+    await tester.pumpAndSettle();
+    await tester.tap(replayRowFinder);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Replay'));
     await tester.pumpAndSettle();

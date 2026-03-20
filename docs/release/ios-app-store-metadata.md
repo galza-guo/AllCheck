@@ -6,7 +6,7 @@ This file is the source of truth for the App Store Connect record for the iOS re
 
 - Publish `docs/release/privacy-policy.md` at a stable public HTTPS URL.
 - Publish `docs/release/support.md` at a stable public HTTPS URL.
-- Replace the placeholder URLs below with those public URLs.
+- Use the final public URLs below in App Store Connect.
 
 The repo had no configured git remote on March 18, 2026, so the markdown files in `docs/release/` are draft source material, not yet public endpoints.
 
@@ -21,8 +21,8 @@ The repo had no configured git remote on March 18, 2026, so the markdown files i
 
 ## URLs
 
-- Support URL: `https://example.com/allcheck/support`
-- Privacy Policy URL: `https://example.com/allcheck/privacy`
+- Support URL: `https://gallantguo.com/allcheck/support/`
+- Privacy Policy URL: `https://gallantguo.com/allcheck/privacy/`
 
 ## Description
 

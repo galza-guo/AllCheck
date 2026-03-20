@@ -34,11 +34,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l10n = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.settings)),
+      appBar: AppBar(),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
+            FutureBuilder<AppMetadata>(
+              future: _metadataFuture,
+              builder: (context, snapshot) {
+                return _SettingsHeader(
+                  versionLabel: snapshot.data?.versionLabel,
+                );
+              },
+            ),
+            const SizedBox(height: 18),
             _SettingsCard(
               title: l10n.settingsPreferences,
               children: [
@@ -77,38 +86,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   key: const ValueKey<String>('settings-replay-row'),
                   title: l10n.settingsReplayOnboarding,
                   onTap: () => _confirmReplayOnboarding(context),
-                ),
-                const SizedBox(height: 14),
-                FutureBuilder<AppMetadata>(
-                  future: _metadataFuture,
-                  builder: (context, snapshot) {
-                    final versionLabel = snapshot.data?.versionLabel;
-                    if (versionLabel == null) {
-                      return const SizedBox.shrink();
-                    }
-
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l10n.settingsVersion,
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                          ),
-                          Text(
-                            versionLabel,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-                Text(
-                  l10n.settingsStoredLocally,
-                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ],
             ),
@@ -261,6 +238,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
       HiddenResetMode.shake => l10n.settingsResetBehaviorShake,
       HiddenResetMode.longPress => l10n.settingsResetBehaviorLongPress,
     };
+  }
+}
+
+class _SettingsHeader extends StatelessWidget {
+  const _SettingsHeader({
+    required this.versionLabel,
+  });
+
+  final String? versionLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Center(
+      child: Column(
+        key: const ValueKey<String>('settings-header'),
+        children: [
+          Image.asset(
+            'assets/branding/allset_wordmark.png',
+            key: const ValueKey<String>('settings-header-icon'),
+            width: 236,
+            height: 76,
+            fit: BoxFit.contain,
+          ),
+          if (versionLabel != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              versionLabel!,
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
 

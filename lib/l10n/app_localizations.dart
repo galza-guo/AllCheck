@@ -521,7 +521,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingFinishList.
   ///
   /// In en, this message translates to:
-  /// **'Check the rest of the list.'**
+  /// **'Check all items.'**
   String get onboardingFinishList;
 
   /// No description provided for @onboardingReadyState.
@@ -587,7 +587,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingAccessibleFinishListAction.
   ///
   /// In en, this message translates to:
-  /// **'Check the rest of the list'**
+  /// **'Check all items'**
   String get onboardingAccessibleFinishListAction;
 
   /// No description provided for @onboardingAccessibleResetAction.

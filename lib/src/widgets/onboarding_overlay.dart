@@ -63,6 +63,14 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
     return LayoutBuilder(
       builder: (context, constraints) {
         final l10n = context.l10n;
+        final mediaPadding = MediaQuery.of(context).padding;
+        final showsBackdrop = _showsBackdropFor(widget.state.onboardingStep);
+        final safeBounds = Rect.fromLTRB(
+          mediaPadding.left,
+          mediaPadding.top,
+          constraints.maxWidth - mediaPadding.right,
+          constraints.maxHeight - mediaPadding.bottom,
+        );
         final overlayContent = _contentFor(widget.state.onboardingStep, l10n);
         final semanticAction = _semanticActionForCurrentStep(l10n);
         final spotlightRect = _boundedRect(
@@ -73,95 +81,98 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
           rect: _messageAnchorRectForCurrentStep(spotlightRect),
           bounds: Offset.zero & constraints.biggest,
         );
-        _syncTimedStepBehavior(
-          widget.state.onboardingStep,
+        _syncTimedStepBehavior(widget.state.onboardingStep);
+        _scheduleRefreshIfNeeded(
+          step: widget.state.onboardingStep,
           spotlightRect: spotlightRect,
         );
-        _scheduleRefreshIfNeeded(spotlightRect);
 
         return FadeTransition(
           opacity: _overlayOpacity,
           child: Stack(
             key: const ValueKey<String>('onboarding-overlay'),
             children: [
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: _OnboardingScrimPainter(
-                      spotlightRect: spotlightRect,
+              if (showsBackdrop)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      key: const ValueKey<String>('onboarding-scrim'),
+                      painter: _OnboardingScrimPainter(
+                        spotlightRect: spotlightRect,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              ..._buildInteractionBlockers(
-                bounds: Offset.zero & constraints.biggest,
-                spotlightRect: spotlightRect,
-              ),
-              SafeArea(
-                child: CustomSingleChildLayout(
-                  delegate: _MessageBoxLayoutDelegate(
-                    bounds: Offset.zero & constraints.biggest,
-                    anchorRect: messageAnchorRect,
-                    avoidRect: spotlightRect,
-                    preferAbove:
-                        widget.state.onboardingStep ==
-                        OnboardingStep.finishChecklist,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: Material(
-                      key: const ValueKey<String>('onboarding-message-box'),
-                      color: Colors.transparent,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFDF8EE),
-                          borderRadius: BorderRadius.circular(28),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x2A000000),
-                              blurRadius: 28,
-                              offset: Offset(0, 14),
-                            ),
-                          ],
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                overlayContent.message,
-                                style: Theme.of(context).textTheme.titleLarge
-                                    ?.copyWith(
-                                      color: const Color(0xFF25321C),
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.25,
-                                    ),
-                              ),
-                              if (overlayContent.showsContinueButton) ...[
-                                const SizedBox(height: 18),
-                                FilledButton(
-                                  onPressed:
-                                      widget.state.handleReadyStepAcknowledged,
-                                  child: Text(l10n.onboardingReadyContinue),
-                                ),
-                              ],
-                              if (semanticAction != null &&
-                                  !overlayContent.showsContinueButton)
-                                Semantics(
-                                  container: true,
-                                  button: true,
-                                  label: semanticAction.label,
-                                  onTap: () async {
-                                    await _activateSemanticAction(
-                                      semanticAction,
-                                    );
-                                  },
-                                  child: const SizedBox.square(dimension: 1),
-                                ),
-                            ],
+              if (showsBackdrop)
+                ..._buildInteractionBlockers(
+                  bounds: Offset.zero & constraints.biggest,
+                  spotlightRect: spotlightRect,
+                ),
+              CustomSingleChildLayout(
+                delegate: _MessageBoxLayoutDelegate(
+                  bounds: safeBounds,
+                  anchorRect: messageAnchorRect,
+                  avoidRect: spotlightRect,
+                  insideRect: _insideMessageRectForCurrentStep(spotlightRect),
+                  preferAbove:
+                      widget.state.onboardingStep == OnboardingStep.readyState ||
+                      widget.state.onboardingStep ==
+                          OnboardingStep.resetChecklist ||
+                      widget.state.onboardingStep ==
+                          OnboardingStep.createChecklist,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Material(
+                    key: const ValueKey<String>('onboarding-message-box'),
+                    color: Colors.transparent,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFDF8EE),
+                        borderRadius: BorderRadius.circular(28),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x2A000000),
+                            blurRadius: 28,
+                            offset: Offset(0, 14),
                           ),
+                        ],
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              overlayContent.message,
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(
+                                    color: const Color(0xFF25321C),
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.25,
+                                  ),
+                            ),
+                            if (overlayContent.showsContinueButton) ...[
+                              const SizedBox(height: 18),
+                              FilledButton(
+                                onPressed:
+                                    widget.state.handleReadyStepAcknowledged,
+                                child: Text(l10n.onboardingReadyContinue),
+                              ),
+                            ],
+                            if (semanticAction != null &&
+                                !overlayContent.showsContinueButton)
+                              Semantics(
+                                container: true,
+                                button: true,
+                                label: semanticAction.label,
+                                onTap: () async {
+                                  await _activateSemanticAction(semanticAction);
+                                },
+                                child: const SizedBox.square(dimension: 1),
+                              ),
+                          ],
                         ),
                       ),
                     ),
@@ -185,7 +196,7 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
       OnboardingStep.resetChecklist => OnboardingKeys.runResetButton,
       OnboardingStep.backToLibrary => null,
       OnboardingStep.createChecklist => OnboardingKeys.libraryCreateButton,
-      OnboardingStep.editorCompletion => OnboardingKeys.editTitleRow,
+      OnboardingStep.editorCompletion => null,
       OnboardingStep.complete => null,
     };
 
@@ -198,19 +209,44 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
     }
 
     return switch (widget.state.onboardingStep) {
-      OnboardingStep.finishChecklist => Rect.fromLTWH(
-        spotlightRect.left,
-        spotlightRect.top,
-        spotlightRect.width,
-        1,
-      ),
-      OnboardingStep.createChecklist => Rect.fromCenter(
-        center: spotlightRect.center,
-        width: spotlightRect.width,
-        height: spotlightRect.height,
+      OnboardingStep.finishChecklist => _anchorLineBelow(spotlightRect),
+      OnboardingStep.readyState ||
+      OnboardingStep.resetChecklist ||
+      OnboardingStep.createChecklist => _anchorLineAbove(
+        spotlightRect,
+        extraLift: 16,
       ),
       _ => spotlightRect,
     };
+  }
+
+  Rect? _insideMessageRectForCurrentStep(Rect? spotlightRect) {
+    if (spotlightRect == null) {
+      return null;
+    }
+
+    return switch (widget.state.onboardingStep) {
+      OnboardingStep.finishChecklist => spotlightRect,
+      _ => null,
+    };
+  }
+
+  Rect _anchorLineAbove(Rect spotlightRect, {double extraLift = 0}) {
+    return Rect.fromLTWH(
+      spotlightRect.left,
+      spotlightRect.top - extraLift,
+      spotlightRect.width,
+      1,
+    );
+  }
+
+  Rect _anchorLineBelow(Rect spotlightRect, {double extraDrop = 0}) {
+    return Rect.fromLTWH(
+      spotlightRect.left,
+      spotlightRect.bottom + extraDrop,
+      spotlightRect.width,
+      1,
+    );
   }
 
   Rect? _rectForKey(GlobalKey? key) {
@@ -238,10 +274,22 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
     );
   }
 
-  void _scheduleRefreshIfNeeded(Rect? spotlightRect) {
-    if (spotlightRect != null ||
-        widget.state.onboardingStep == OnboardingStep.complete ||
-        _isRefreshScheduled) {
+  void _scheduleRefreshIfNeeded({
+    required OnboardingStep step,
+    required Rect? spotlightRect,
+  }) {
+    if (step == OnboardingStep.complete || _isRefreshScheduled) {
+      return;
+    }
+
+    final needsRefresh = switch (step) {
+      OnboardingStep.backToLibrary => false,
+      OnboardingStep.editorCompletion => false,
+      OnboardingStep.complete => false,
+      _ => spotlightRect == null,
+    };
+
+    if (!needsRefresh) {
       return;
     }
 
@@ -256,17 +304,7 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
     });
   }
 
-  void _syncTimedStepBehavior(
-    OnboardingStep step, {
-    required Rect? spotlightRect,
-  }) {
-    if (step == OnboardingStep.editorCompletion && spotlightRect == null) {
-      _autoAdvanceTimer?.cancel();
-      _fadeOutController.stop();
-      _fadeOutController.value = 0;
-      return;
-    }
-
+  void _syncTimedStepBehavior(OnboardingStep step) {
     if (_lastHandledStep == step) {
       return;
     }
@@ -301,6 +339,10 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
       default:
         break;
     }
+  }
+
+  bool _showsBackdropFor(OnboardingStep step) {
+    return step != OnboardingStep.editorCompletion;
   }
 
   Future<void> _activateSemanticAction(_SemanticStepAction action) async {
@@ -496,6 +538,7 @@ class _MessageBoxLayoutDelegate extends SingleChildLayoutDelegate {
     required this.bounds,
     required this.anchorRect,
     required this.avoidRect,
+    this.insideRect,
     this.preferAbove = false,
   });
 
@@ -505,56 +548,61 @@ class _MessageBoxLayoutDelegate extends SingleChildLayoutDelegate {
   final Rect bounds;
   final Rect? anchorRect;
   final Rect? avoidRect;
+  final Rect? insideRect;
   final bool preferAbove;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
     return BoxConstraints.loose(
       Size(
-        constraints.maxWidth - (_safePadding * 2),
-        constraints.maxHeight - (_safePadding * 2),
+        bounds.width - (_safePadding * 2),
+        bounds.height - (_safePadding * 2),
       ),
     );
   }
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
+    if (insideRect != null) {
+      return _offsetInsideBottomRight(insideRect!, childSize);
+    }
+
     if (anchorRect == null) {
       return Offset(
-        ((size.width - childSize.width) / 2).clamp(
-          _safePadding,
-          size.width - childSize.width - _safePadding,
+        ((bounds.width - childSize.width) / 2 + bounds.left).clamp(
+          bounds.left + _safePadding,
+          bounds.right - childSize.width - _safePadding,
         ),
-        size.height - childSize.height - _safePadding,
+        bounds.bottom - childSize.height - _safePadding,
       );
     }
 
     final protectedRect = avoidRect ?? anchorRect!;
     final anchorCandidates = preferAbove
         ? <Offset?>[
-            _offsetAbove(anchorRect!, childSize, size),
-            _offsetBelow(anchorRect!, childSize, size),
+            _offsetAbove(anchorRect!, childSize),
+            _offsetBelow(anchorRect!, childSize),
           ]
         : <Offset?>[
-            _offsetBelow(anchorRect!, childSize, size),
-            _offsetAbove(anchorRect!, childSize, size),
+            _offsetBelow(anchorRect!, childSize),
+            _offsetAbove(anchorRect!, childSize),
           ];
     final protectedCandidates = preferAbove
         ? <Offset?>[
-            _offsetAbove(protectedRect, childSize, size),
-            _offsetBelow(protectedRect, childSize, size),
+            _offsetAbove(protectedRect, childSize),
+            _offsetBelow(protectedRect, childSize),
           ]
         : <Offset?>[
-            _offsetBelow(protectedRect, childSize, size),
-            _offsetAbove(protectedRect, childSize, size),
+            _offsetBelow(protectedRect, childSize),
+            _offsetAbove(protectedRect, childSize),
           ];
     final candidates = <Offset?>[
       ...anchorCandidates,
-      _offsetRight(anchorRect!, childSize, size),
-      _offsetLeft(anchorRect!, childSize, size),
+      _offsetRight(anchorRect!, childSize),
+      _offsetLeft(anchorRect!, childSize),
       ...protectedCandidates,
-      _offsetRight(protectedRect, childSize, size),
-      _offsetLeft(protectedRect, childSize, size),
+      _offsetRight(protectedRect, childSize),
+      _offsetLeft(protectedRect, childSize),
     ];
 
     for (final candidate in candidates) {
@@ -569,66 +617,79 @@ class _MessageBoxLayoutDelegate extends SingleChildLayoutDelegate {
     }
 
     final fallback =
-        _offsetAbove(protectedRect, childSize, size) ??
-        _offsetBelow(protectedRect, childSize, size) ??
+        _offsetAbove(protectedRect, childSize) ??
+        _offsetBelow(protectedRect, childSize) ??
         Offset(
-          ((size.width - childSize.width) / 2).clamp(
-            _safePadding,
-            size.width - childSize.width - _safePadding,
+          ((bounds.width - childSize.width) / 2 + bounds.left).clamp(
+            bounds.left + _safePadding,
+            bounds.right - childSize.width - _safePadding,
           ),
-          _safePadding,
+          bounds.top + _safePadding,
         );
 
     return fallback;
   }
 
-  Offset? _offsetBelow(Rect reference, Size childSize, Size size) {
-    final top = reference.bottom + _gap;
-    if (top + childSize.height > size.height - _safePadding) {
-      return null;
-    }
-
-    return Offset(_clampedLeft(reference, childSize, size), top);
-  }
-
-  Offset? _offsetAbove(Rect reference, Size childSize, Size size) {
-    final top = reference.top - childSize.height - _gap;
-    if (top < _safePadding) {
-      return null;
-    }
-
-    return Offset(_clampedLeft(reference, childSize, size), top);
-  }
-
-  Offset? _offsetRight(Rect reference, Size childSize, Size size) {
-    final left = reference.right + _gap;
-    if (left + childSize.width > size.width - _safePadding) {
-      return null;
-    }
-
-    return Offset(left, _clampedTop(reference, childSize, size));
-  }
-
-  Offset? _offsetLeft(Rect reference, Size childSize, Size size) {
-    final left = reference.left - childSize.width - _gap;
-    if (left < _safePadding) {
-      return null;
-    }
-
-    return Offset(left, _clampedTop(reference, childSize, size));
-  }
-
-  double _clampedLeft(Rect reference, Size childSize, Size size) {
-    return (reference.center.dx - (childSize.width / 2)).clamp(
-      _safePadding,
-      size.width - childSize.width - _safePadding,
+  Offset _offsetInsideBottomRight(Rect reference, Size childSize) {
+    return Offset(
+      (reference.right - childSize.width - _gap).clamp(
+        bounds.left + _safePadding,
+        bounds.right - childSize.width - _safePadding,
+      ),
+      (reference.bottom - childSize.height - _gap).clamp(
+        bounds.top + _safePadding,
+        bounds.bottom - childSize.height - _safePadding,
+      ),
     );
   }
 
-  double _clampedTop(Rect reference, Size childSize, Size size) {
+  Offset? _offsetBelow(Rect reference, Size childSize) {
+    final top = reference.bottom + _gap;
+    if (top + childSize.height > bounds.bottom - _safePadding) {
+      return null;
+    }
+
+    return Offset(_clampedLeft(reference, childSize), top);
+  }
+
+  Offset? _offsetAbove(Rect reference, Size childSize) {
+    final top = reference.top - childSize.height - _gap;
+    if (top < bounds.top + _safePadding) {
+      return null;
+    }
+
+    return Offset(_clampedLeft(reference, childSize), top);
+  }
+
+  Offset? _offsetRight(Rect reference, Size childSize) {
+    final left = reference.right + _gap;
+    if (left + childSize.width > bounds.right - _safePadding) {
+      return null;
+    }
+
+    return Offset(left, _clampedTop(reference, childSize));
+  }
+
+  Offset? _offsetLeft(Rect reference, Size childSize) {
+    final left = reference.left - childSize.width - _gap;
+    if (left < bounds.left + _safePadding) {
+      return null;
+    }
+
+    return Offset(left, _clampedTop(reference, childSize));
+  }
+
+  double _clampedLeft(Rect reference, Size childSize) {
+    return (reference.center.dx - (childSize.width / 2)).clamp(
+      bounds.left + _safePadding,
+      bounds.right - childSize.width - _safePadding,
+    );
+  }
+
+  double _clampedTop(Rect reference, Size childSize) {
     return (reference.center.dy - (childSize.height / 2)).clamp(
-      _safePadding,
-      size.height - childSize.height - _safePadding,
+      bounds.top + _safePadding,
+      bounds.bottom - childSize.height - _safePadding,
     );
   }
 
@@ -641,6 +702,7 @@ class _MessageBoxLayoutDelegate extends SingleChildLayoutDelegate {
     return oldDelegate.bounds != bounds ||
         oldDelegate.anchorRect != anchorRect ||
         oldDelegate.avoidRect != avoidRect ||
+        oldDelegate.insideRect != insideRect ||
         oldDelegate.preferAbove != preferAbove;
   }
 }

@@ -118,11 +118,23 @@ void main() {
       final removeButtonX = tester
           .getCenter(find.byKey(const ValueKey<String>('item-remove-first')))
           .dx;
+      final dragHandleRect = tester.getRect(
+        find.byKey(const ValueKey<String>('item-drag-first')),
+      );
+      final removeButtonRect = tester.getRect(
+        find.byKey(const ValueKey<String>('item-remove-first')),
+      );
+      final itemFieldRect = tester.getRect(
+        find.byKey(const ValueKey<String>('item-field-0')),
+      );
+      final dragToRemoveGap = removeButtonRect.left - dragHandleRect.right;
+      final removeToFieldGap = itemFieldRect.left - removeButtonRect.right;
 
       expect(actionFieldX, titleFieldX);
       expect(itemFieldX, titleFieldX);
       expect(dragHandleX, lessThan(itemFieldX));
       expect(removeButtonX, lessThan(itemFieldX));
+      expect((dragToRemoveGap - removeToFieldGap).abs(), lessThanOrEqualTo(4));
     },
   );
 

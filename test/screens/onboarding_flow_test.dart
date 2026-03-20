@@ -49,7 +49,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Check the rest of the list.'), findsOneWidget);
+    expect(find.text('Check all items.'), findsOneWidget);
 
     await tester.tap(
       find.byKey(
@@ -106,8 +106,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.byType(EditScreen), findsOneWidget);
-    expect(find.byKey(OnboardingKeys.editTitleRow), findsOneWidget);
     expect(find.text("You're all set!"), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('onboarding-scrim')), findsNothing);
 
     await tester.pump(const Duration(milliseconds: 1800));
 
