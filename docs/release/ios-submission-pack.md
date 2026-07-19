@@ -1,5 +1,9 @@
 # iOS Submission Pack
 
+> Historical 1.1 copy-and-paste pack. For future releases, follow
+> [the release runbook](release-runbook.md) first, then take the metadata
+> from the current platform copy file.
+
 Last updated: 2026-03-20
 
 This is the simple version.

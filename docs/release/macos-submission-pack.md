@@ -1,5 +1,9 @@
 # AllCheck for Mac — Submission Steps
 
+> Historical 1.1 submission pack. For future releases, follow
+> [the release runbook](release-runbook.md). It records the proven Xcode Cloud
+> upload path and the fixes required for clean cloud machines.
+
 This is the short, practical path to submit version 1.1 (build 5).
 
 ## What Is Already Prepared

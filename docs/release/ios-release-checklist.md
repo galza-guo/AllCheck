@@ -1,5 +1,9 @@
 # iOS Release Checklist
 
+> This is the engineering and QA checklist. For the current end-to-end
+> release procedure, use [the release runbook](release-runbook.md). Xcode
+> Cloud is the preferred upload path.
+
 ## Engineering Gates
 
 Run these commands from the repo root before archiving:
@@ -36,11 +40,15 @@ Use a physical iPhone for the final pass:
 ## Archive And Upload
 
 1. Bump the version in `VERSION`, then run `scripts/sync_version_from_file.sh`.
-2. Open `ios/Runner.xcworkspace` in Xcode.
-3. Select the `Runner` scheme and any iPhone device target.
-4. Choose `Product` -> `Archive`.
-5. In Organizer, validate the archive and upload it to App Store Connect.
-6. After the upload finishes, attach the metadata from `docs/release/ios-app-store-metadata.md`.
+2. Commit and push the release version to `main`.
+3. Let the Xcode Cloud **Archive – iOS** workflow upload the build to App
+   Store Connect.
+4. After Apple processes it, attach the new build and metadata in App Store
+   Connect.
+
+Only use a local Xcode archive as a fallback on a non-beta macOS machine with
+the current stable Xcode. Do not upload an archive created on the beta-macOS
+development machine: Apple rejects its build-host stamp.
 
 ## Submission Notes
 
