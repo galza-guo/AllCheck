@@ -26,39 +26,53 @@ The repo had no configured git remote on March 18, 2026, so the markdown files i
 
 ## Description
 
-AllCheck is a local-first checklist app for repeatable moments when you want a clear answer before you move on.
+AllCheck turns the routines you repeat into reusable checklists with one clear answer: ready or not ready.
 
-It is built for routines that happen again and again:
+Use it for the moments where a missed step matters:
 
 - Ready to leave home
 - Ready to board a flight
 - Ready to send an email
 - Ready to hand off a project
 
-Create reusable checklists, run them any time, and watch the verdict change as you go:
+Create a checklist once, run it whenever you need it, and see exactly what is left before you go. When every item is complete, AllCheck gives you a clear ready verdict.
 
-- Not ready to leave home
-- Ready to leave home
-- Not ready to send email
-- Ready to send email
+AllCheck is now also available for Mac. If you use the companion app on both your iPhone and Mac, checklist definitions can privately sync through iCloud. You can also use AllCheck entirely on one device. Current checklist runs, completion history, and reminders remain on the device where you use them.
 
-All checklist data stays on the device. There is no account, no cloud setup, no ads, and no third-party tracking.
+Schedule one-time or repeating reminders for the routines that matter. Review completion history to see when a checklist was finished and how often you have completed it. Share or duplicate a checklist when it is useful to start from an existing routine.
+
+Use AllCheck in English, Simplified Chinese, Japanese, or Korean.
+
+No in-app account. No ads. No analytics. No third-party tracking.
 
 ## Promotional Text
 
-Turn repeat routines into reusable checklists and get a clear ready-or-not answer before you go.
+Now on Mac: privately sync reusable checklists with iCloud, schedule reminders, and see completion history.
+
+## What’s New in 1.1
+
+```text
+AllCheck 1.1 is a major update:
+
+• AllCheck for Mac: use your checklists on iPhone and Mac. Checklist definitions can privately sync through iCloud.
+• Reminders: add one-time or repeating reminders to any checklist.
+• Completion history: see when a checklist was finished and how often you have completed it.
+• Languages: use AllCheck in English, Simplified Chinese, Japanese, or Korean.
+• A refreshed first-run guide, plus easier sharing, duplication, editing, and everyday use.
+```
 
 ## App Privacy Answers
 
 Based on the current app behavior:
 
-- Data collection: `No data collected`
+- Data collection: `No data collected by the developer or third-party partners`
 - Tracking: `No`
 - Accounts or sign-in: `No`
 - Analytics: `No`
 - Advertising: `No`
 - Motion access: used only on-device for the optional shake-to-reset gesture
 - Sharing: only when initiated by the user through the system share sheet
+- iCloud: checklist definitions may sync through the user’s private CloudKit database; the developer cannot access a user’s private database
 
 Reconfirm these answers if app behavior changes before submission.
 
@@ -96,7 +110,7 @@ Use these as your overlay text or screenshot planning lines if you want:
 
 ## App Review Notes
 
-AllCheck is an iPhone-only, local-first checklist app. It does not require an account or sign-in.
+AllCheck is the iPhone version of a local-first checklist app. It does not require an in-app account or sign-in. A separate macOS companion app is available; private iCloud checklist sync is optional, and reviewers can use the iPhone app fully without iCloud.
 
 Suggested review path:
 
@@ -105,7 +119,7 @@ Suggested review path:
 3. Tap the visible reset icon above the verdict bar.
 4. Confirm `Start over`.
 
-The app requests Motion access only to support the optional shake-to-reset gesture on supported iPhones. Reviewers do not need to shake the device to test reset behavior. They can ignore or deny the motion permission and still use the visible reset icon.
+The app requests Motion access only to support the optional shake-to-reset gesture on supported iPhones. It requests notification access only when a user chooses to schedule a checklist reminder. Reviewers do not need to shake the device to test reset behavior. They can ignore or deny the motion permission and still use the visible reset icon.
 
 If needed, reviewers can also open Settings and change Reset behavior to `Long press`.
 

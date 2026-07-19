@@ -6,15 +6,7 @@ void main() {
     final detector = ShakeResetController();
     final base = DateTime(2026, 3, 17, 9);
 
-    expect(
-      detector.addSample(
-        x: 16,
-        y: 1,
-        z: 0,
-        timestamp: base,
-      ),
-      isFalse,
-    );
+    expect(detector.addSample(x: 16, y: 1, z: 0, timestamp: base), isFalse);
     expect(
       detector.addSample(
         x: 0,
@@ -30,15 +22,7 @@ void main() {
     final detector = ShakeResetController();
     final base = DateTime(2026, 3, 17, 9);
 
-    expect(
-      detector.addSample(
-        x: 16,
-        y: 0,
-        z: 0,
-        timestamp: base,
-      ),
-      isFalse,
-    );
+    expect(detector.addSample(x: 16, y: 0, z: 0, timestamp: base), isFalse);
     expect(
       detector.addSample(
         x: 0,

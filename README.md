@@ -18,6 +18,8 @@ to finish tasks, but to leave with confidence:
 - `Start over` to clear the current run
 - Create, edit, duplicate, and delete checklist templates
 - Local-first storage with starter checklists
+- Private iCloud sync for checklist definitions across iOS and macOS
+- Device-local run progress, completion history, and reminders
 - First-launch guided example based on the `Leave Home` starter checklist
 
 ## Project Layout
@@ -46,5 +48,8 @@ repo-local wrapper so you do not need a global PATH change:
 ## Notes
 
 - The current setup is verified for macOS development.
+- iOS and macOS use the same Flutter interface and the same private CloudKit
+  container. See [`docs/development/icloud-sync.md`](docs/development/icloud-sync.md)
+  for the one-time Apple Developer setup.
 - Flutter doctor still reports missing Android command-line tools and Android
   license acceptance on this machine, so Android builds are not fully ready yet.

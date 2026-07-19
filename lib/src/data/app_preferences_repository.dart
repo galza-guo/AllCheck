@@ -75,9 +75,7 @@ class AppPreferencesRepository {
 
   Future<void> saveOnboardingProgress(OnboardingProgress progress) async {
     final preferences = await loadPreferences();
-    await savePreferences(
-      preferences.copyWith(onboardingProgress: progress),
-    );
+    await savePreferences(preferences.copyWith(onboardingProgress: progress));
   }
 
   Future<File> _storageFile() async {

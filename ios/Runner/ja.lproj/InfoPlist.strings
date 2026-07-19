@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "AllCheck";
+"CFBundleName" = "AllCheck";
+"NSMotionUsageDescription" = "AllCheck は、デバイスを振ってチェックリストをリセットできるように、モーションへのアクセスを使用します。";

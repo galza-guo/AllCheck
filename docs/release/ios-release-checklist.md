@@ -35,7 +35,7 @@ Use a physical iPhone for the final pass:
 
 ## Archive And Upload
 
-1. Confirm the version in `pubspec.yaml` is the build you intend to submit.
+1. Bump the version in `VERSION`, then run `scripts/sync_version_from_file.sh`.
 2. Open `ios/Runner.xcworkspace` in Xcode.
 3. Select the `Runner` scheme and any iPhone device target.
 4. Choose `Product` -> `Archive`.
@@ -45,5 +45,6 @@ Use a physical iPhone for the final pass:
 ## Submission Notes
 
 - This build is intentionally iPhone-only.
+- Xcode Cloud can use `VERSION` as the watched path for archive workflows; `ci_scripts/ci_post_clone.sh` syncs it into `pubspec.yaml` before the build starts.
 - Publish `docs/release/privacy-policy.md` and `docs/release/support.md` to stable public URLs before filling App Store Connect.
 - Add the App Review notes from `docs/release/ios-app-store-metadata.md` verbatim unless review feedback requires a change.

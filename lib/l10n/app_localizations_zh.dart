@@ -93,7 +93,129 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addAtLeastOneItem => '至少添加一项。';
 
   @override
+  String get reminderHeading => '提醒';
+
+  @override
+  String get remindersHeading => '提醒';
+
+  @override
+  String get remindMe => '提醒我';
+
+  @override
+  String reminderNumber(int number) {
+    return '提醒 $number';
+  }
+
+  @override
+  String get addAnotherReminder => '再添加一个提醒';
+
+  @override
+  String get addReminder => '添加提醒';
+
+  @override
+  String get removeReminder => '移除提醒';
+
+  @override
+  String get deleteReminder => '删除提醒';
+
+  @override
+  String monthlyReminderSummary(int day) {
+    return '每月 $day 日';
+  }
+
+  @override
+  String yearlyReminderSummary(String date) {
+    return '每年 $date';
+  }
+
+  @override
+  String get repeatLabel => '重复';
+
+  @override
+  String get repeatNever => '一次';
+
+  @override
+  String get repeatDaily => '每天';
+
+  @override
+  String get repeatWeekly => '每周';
+
+  @override
+  String get repeatMonthly => '每月';
+
+  @override
+  String get repeatYearly => '每年';
+
+  @override
+  String get chooseDate => '选择日期';
+
+  @override
+  String get chooseTime => '选择时间';
+
+  @override
+  String get dayLabel => '日期';
+
+  @override
+  String get monthLabel => '月份';
+
+  @override
+  String get weekdayMondayShort => '一';
+
+  @override
+  String get weekdayTuesdayShort => '二';
+
+  @override
+  String get weekdayWednesdayShort => '三';
+
+  @override
+  String get weekdayThursdayShort => '四';
+
+  @override
+  String get weekdayFridayShort => '五';
+
+  @override
+  String get weekdaySaturdayShort => '六';
+
+  @override
+  String get weekdaySundayShort => '日';
+
+  @override
+  String get reminderMustBeFuture => '单次提醒需要选择未来的日期和时间。';
+
+  @override
+  String get reminderPermissionTitle => '通知尚未开启';
+
+  @override
+  String get reminderPermissionBody =>
+      '提醒已保存，但需要先在系统设置中允许通知，妥妥单才能通知你。在 Android 上，可能还需要允许精确闹钟。';
+
+  @override
+  String get ok => '好';
+
+  @override
   String get checklistDuplicated => '已复制清单';
+
+  @override
+  String progressLabel(int checked, int total) {
+    return '已勾选 $checked / $total';
+  }
+
+  @override
+  String get completionHistory => '完成记录';
+
+  @override
+  String completionCount(int count) {
+    return '已完成 $count 次';
+  }
+
+  @override
+  String get noCompletionsYet => '还没有完成记录。';
+
+  @override
+  String get stateUntouched => '未开始';
+
+  @override
+  String get stateInProgress => '进行中';
 
   @override
   String get settings => '设置';
@@ -117,6 +239,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsLanguageChinese => '中文';
 
   @override
+  String get settingsLanguageJapanese => '日本語';
+
+  @override
+  String get settingsLanguageKorean => '한국어';
+
+  @override
   String get settingsResetBehavior => '重置方式';
 
   @override
@@ -130,6 +258,39 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsResetBehaviorLongPress => '长按';
+
+  @override
+  String get settingsICloud => 'iCloud';
+
+  @override
+  String get settingsICloudSync => '清单同步';
+
+  @override
+  String get settingsICloudWaiting => '等待同步';
+
+  @override
+  String get settingsICloudSyncing => '正在同步…';
+
+  @override
+  String get settingsICloudUpToDate => '已同步';
+
+  @override
+  String get settingsICloudTryAgain => '点按重试';
+
+  @override
+  String get settingsICloudSignIn => '请登录 iCloud';
+
+  @override
+  String get settingsICloudRestricted => '使用受限';
+
+  @override
+  String get settingsICloudTemporarilyUnavailable => '暂时不可用';
+
+  @override
+  String get settingsICloudUnsupported => '不支持';
+
+  @override
+  String get settingsICloudUnavailable => '不可用';
 
   @override
   String get settingsOnboarding => '引导';
@@ -168,13 +329,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSupportDescription => '排查问题时，建议一并提供的信息。';
 
   @override
+  String get settingsMoreProjects => '更多作品';
+
+  @override
+  String get moreProjectsTitle => '更多作品';
+
+  @override
+  String get moreProjectsOpenProject => '打开作品';
+
+  @override
   String get settingsVersion => '版本';
 
   @override
-  String get settingsStoredLocally => '所有内容都只保存在这台设备上。';
+  String get settingsStoredLocally =>
+      '清单内容通过你的私有 iCloud 空间同步；执行进度、完成记录和提醒保留在这台设备上。';
 
   @override
-  String get privacyPolicyStoredLocally => '所有清单数据都只保存在这台设备上。';
+  String get privacyPolicyStoredLocally =>
+      '清单内容通过你的私有 iCloud 空间同步；当前执行进度、完成记录和提醒保留在这台设备上。';
 
   @override
   String get privacyPolicyNoAccounts => '妥妥单不需要账号，也不会收集登录信息。';
@@ -184,6 +356,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get privacyPolicyMotion => '动作权限只用于在支持的 iPhone 上启用可选的摇一摇重置。';
+
+  @override
+  String get privacyPolicyNotifications => '通知权限只用于你主动设置的清单提醒。';
 
   @override
   String get privacyPolicySharing => '只有在你主动点“分享”时，内容才会通过系统分享面板离开应用。';
@@ -269,4 +444,78 @@ class AppLocalizationsZh extends AppLocalizations {
   String notReadyTo(Object action) {
     return '还不能$action';
   }
+
+  @override
+  String get requiredField => '必填项';
+
+  @override
+  String duplicateChecklistTitle(String title) {
+    return '$title 副本';
+  }
+
+  @override
+  String get reminderChannelName => '清单提醒';
+
+  @override
+  String get reminderChannelDescription => '提醒你打开并完成特定清单。';
+
+  @override
+  String get starterLeaveHomeTitle => '出门前';
+
+  @override
+  String get starterLeaveHomeAction => '出门';
+
+  @override
+  String get starterLeaveHomeKeys => '钥匙';
+
+  @override
+  String get starterLeaveHomeWallet => '钱包';
+
+  @override
+  String get starterLeaveHomePhone => '手机';
+
+  @override
+  String get starterLeaveHomeHeadphones => '耳机';
+
+  @override
+  String get starterSendEmailTitle => '发送邮件';
+
+  @override
+  String get starterSendEmailAction => '发送邮件';
+
+  @override
+  String get starterSendEmailSenderMailbox => '发件邮箱';
+
+  @override
+  String get starterSendEmailRecipient => '收件人';
+
+  @override
+  String get starterSendEmailCcAndBcc => '抄送和密送';
+
+  @override
+  String get starterSendEmailSubjectLine => '主题';
+
+  @override
+  String get starterSendEmailAttachment => '附件';
+
+  @override
+  String get starterSendDocumentTitle => '发送文件';
+
+  @override
+  String get starterSendDocumentAction => '发送文件';
+
+  @override
+  String get starterSendDocumentCorrectFileName => '文件名正确';
+
+  @override
+  String get starterSendDocumentHeaderAndPageNumber => '页眉和页码';
+
+  @override
+  String get starterSendDocumentCommentsRemoved => '已删除批注';
+
+  @override
+  String get starterSendDocumentFootnotesReviewed => '已检查脚注';
+
+  @override
+  String get starterSendDocumentFontChecked => '已检查字体';
 }

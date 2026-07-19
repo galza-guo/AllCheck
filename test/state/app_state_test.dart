@@ -1,13 +1,17 @@
 import 'package:checklist/src/data/app_preferences_repository.dart';
 import 'package:checklist/src/data/checklist_repository.dart';
 import 'package:checklist/src/data/starter_checklists.dart';
+import 'package:checklist/l10n/app_localizations.dart';
 import 'package:checklist/src/models/app_settings.dart';
 import 'package:checklist/src/models/checklist.dart';
 import 'package:checklist/src/models/checklist_item.dart';
 import 'package:checklist/src/models/onboarding_progress.dart';
 import 'package:checklist/src/models/checklist_run.dart';
 import 'package:checklist/src/state/app_state.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+final _englishLocalizations = lookupAppLocalizations(const Locale('en'));
 
 void main() {
   test('returns readiness verdict and progress from checked items', () async {
@@ -28,12 +32,18 @@ void main() {
     final state = AppState.initialForTesting([checklist]);
 
     expect(state.progressFor(checklist.id), 0.5);
-    expect(state.verdictFor(checklist.id), 'Not ready to send email');
+    expect(
+      state.verdictFor(checklist.id, _englishLocalizations),
+      'Not ready to send email',
+    );
 
     await state.toggleItem(checklist.id, 'subject');
 
     expect(state.progressFor(checklist.id), 1.0);
-    expect(state.verdictFor(checklist.id), 'Ready to send email');
+    expect(
+      state.verdictFor(checklist.id, _englishLocalizations),
+      'Ready to send email',
+    );
   });
 
   test('bootstraps starter checklists when storage is empty', () async {
@@ -56,6 +66,20 @@ void main() {
     );
     expect(state.isOnboardingActive, isTrue);
     expect(state.onboardingStep, OnboardingStep.welcome);
+  });
+
+  test('localizes starter checklists for Japanese and Korean', () {
+    final japanese = starterChecklists(
+      lookupAppLocalizations(const Locale('ja')),
+    );
+    final korean = starterChecklists(
+      lookupAppLocalizations(const Locale('ko')),
+    );
+
+    expect(japanese.first.title, '外出前');
+    expect(japanese.first.items.first.label, '鍵');
+    expect(korean.first.title, '외출 전');
+    expect(korean.first.items.first.label, '열쇠');
   });
 
   test(
@@ -139,11 +163,49 @@ void main() {
     await state.startOver(checklist.id);
 
     expect(state.progressFor(checklist.id), 0);
-    expect(state.verdictFor(checklist.id), 'Not ready to leave home');
+    expect(
+      state.verdictFor(checklist.id, _englishLocalizations),
+      'Not ready to leave home',
+    );
     expect(state.checklistById(checklist.id).run.checkedItemIds, isEmpty);
   });
 
+  test(
+    'records one completion per run and preserves history on reset',
+    () async {
+      final checklist = Checklist(
+        id: 'leave-home',
+        title: 'Leave Home',
+        actionLabel: 'leave home',
+        items: const [ChecklistItem(id: 'keys', label: 'Keys')],
+        run: ChecklistRun(
+          checkedItemIds: const <String>{},
+          updatedAt: DateTime(2026, 3, 16),
+        ),
+      );
+      final state = AppState.initialForTesting([checklist]);
+
+      await state.toggleItem(checklist.id, 'keys');
+      final firstCompletion = state.checklistById(checklist.id);
+      expect(firstCompletion.completionCount, 1);
+      expect(firstCompletion.run.completedAt, isNotNull);
+
+      await state.toggleItem(checklist.id, 'keys');
+      await state.toggleItem(checklist.id, 'keys');
+      expect(state.checklistById(checklist.id).completionCount, 1);
+
+      await state.startOver(checklist.id);
+      final resetChecklist = state.checklistById(checklist.id);
+      expect(resetChecklist.completionCount, 1);
+      expect(resetChecklist.run.completedAt, isNull);
+
+      await state.toggleItem(checklist.id, 'keys');
+      expect(state.checklistById(checklist.id).completionCount, 2);
+    },
+  );
+
   test('duplicateChecklist copies structure with a fresh run', () async {
+    final completedAt = DateTime(2026, 3, 15);
     final checklist = Checklist(
       id: 'send-email',
       title: 'Send Email',
@@ -156,17 +218,24 @@ void main() {
         checkedItemIds: {'recipient'},
         updatedAt: DateTime(2026, 3, 16),
       ),
+      completionHistory: [completedAt],
     );
 
     final state = AppState.initialForTesting([checklist]);
 
-    final duplicate = await state.duplicateChecklist(checklist.id);
+    final duplicate = await state.duplicateChecklist(
+      checklist.id,
+      duplicateTitle: _englishLocalizations.duplicateChecklistTitle(
+        checklist.title,
+      ),
+    );
 
     expect(state.checklists, hasLength(2));
     expect(duplicate.id, isNot(checklist.id));
     expect(duplicate.title, 'Send Email Copy');
     expect(duplicate.actionLabel, checklist.actionLabel);
     expect(duplicate.run.checkedItemIds, isEmpty);
+    expect(duplicate.completionHistory, isEmpty);
     expect(duplicate.items.map((item) => item.label).toList(), [
       'Recipient',
       'Subject',
@@ -180,82 +249,92 @@ void main() {
       preferencesRepository: preferencesRepository,
     );
 
-    await state.setLocaleMode(AppLocaleMode.chinese);
+    await state.setLocaleMode(AppLocaleMode.korean);
     await state.setHiddenResetMode(HiddenResetMode.longPress);
 
-    expect(state.localeMode, AppLocaleMode.chinese);
+    expect(state.localeMode, AppLocaleMode.korean);
     expect(state.hiddenResetMode, HiddenResetMode.longPress);
     expect(
       await preferencesRepository.loadPreferences(),
       const AppPreferences(
         onboardingProgress: OnboardingProgress.completed,
-        localeMode: AppLocaleMode.chinese,
+        localeMode: AppLocaleMode.korean,
         hiddenResetMode: HiddenResetMode.longPress,
       ),
     );
   });
 
-  test('replayOnboarding restores the starter leave-home checklist when missing',
-      () async {
-    final repository = ChecklistRepository.inMemory([
-      starterChecklists()[1],
-      starterChecklists()[2],
-    ]);
-    final preferencesRepository = AppPreferencesRepository.inMemory(
-      const AppPreferences(onboardingProgress: OnboardingProgress.completed),
-    );
-    final state = AppState(
-      repository: repository,
-      preferencesRepository: preferencesRepository,
-      checklists: await repository.loadAll(),
-      onboardingProgress: OnboardingProgress.completed,
-    );
-
-    await state.replayOnboarding();
-
-    expect(state.isOnboardingActive, isTrue);
-    expect(state.onboardingStep, OnboardingStep.welcome);
-    expect(state.checklists.first.id, 'leave-home');
-    expect(
-      state.checklists.first.items.map((item) => item.label).toList(),
-      ['Keys', 'Wallet', 'Phone', 'Headphones'],
-    );
-    expect(
-      await preferencesRepository.loadPreferences(),
-      const AppPreferences(onboardingProgress: OnboardingProgress.firstLaunch),
-    );
-  });
-
-  test('replayOnboarding replaces an empty leave-home checklist with the starter',
-      () async {
-    final repository = ChecklistRepository.inMemory([
-      Checklist(
-        id: 'leave-home',
-        title: 'Leave Home',
-        actionLabel: 'leave home',
-        items: const [],
-        run: ChecklistRun(
-          checkedItemIds: const <String>{},
-          updatedAt: DateTime(2026, 3, 18),
-        ),
-      ),
-      starterChecklists()[1],
-    ]);
-    final state = AppState(
-      repository: repository,
-      preferencesRepository: AppPreferencesRepository.inMemory(
+  test(
+    'replayOnboarding restores the starter leave-home checklist when missing',
+    () async {
+      final repository = ChecklistRepository.inMemory([
+        starterChecklists()[1],
+        starterChecklists()[2],
+      ]);
+      final preferencesRepository = AppPreferencesRepository.inMemory(
         const AppPreferences(onboardingProgress: OnboardingProgress.completed),
-      ),
-      checklists: await repository.loadAll(),
-      onboardingProgress: OnboardingProgress.completed,
-    );
+      );
+      final state = AppState(
+        repository: repository,
+        preferencesRepository: preferencesRepository,
+        checklists: await repository.loadAll(),
+        onboardingProgress: OnboardingProgress.completed,
+      );
 
-    await state.replayOnboarding();
+      await state.replayOnboarding();
 
-    final restored = state.checklistById('leave-home');
-    expect(restored.items, isNotEmpty);
-    expect(restored.items.first.id, 'leave-home-item-0');
-  });
+      expect(state.isOnboardingActive, isTrue);
+      expect(state.onboardingStep, OnboardingStep.welcome);
+      expect(state.checklists.first.id, 'leave-home');
+      expect(state.checklists.first.items.map((item) => item.label).toList(), [
+        'Keys',
+        'Wallet',
+        'Phone',
+        'Headphones',
+      ]);
+      expect(
+        await preferencesRepository.loadPreferences(),
+        const AppPreferences(
+          onboardingProgress: OnboardingProgress.firstLaunch,
+        ),
+      );
+    },
+  );
+
+  test(
+    'replayOnboarding replaces an empty leave-home checklist with the starter',
+    () async {
+      final repository = ChecklistRepository.inMemory([
+        Checklist(
+          id: 'leave-home',
+          title: 'Leave Home',
+          actionLabel: 'leave home',
+          items: const [],
+          run: ChecklistRun(
+            checkedItemIds: const <String>{},
+            updatedAt: DateTime(2026, 3, 18),
+          ),
+        ),
+        starterChecklists()[1],
+      ]);
+      final state = AppState(
+        repository: repository,
+        preferencesRepository: AppPreferencesRepository.inMemory(
+          const AppPreferences(
+            onboardingProgress: OnboardingProgress.completed,
+          ),
+        ),
+        checklists: await repository.loadAll(),
+        onboardingProgress: OnboardingProgress.completed,
+      );
+
+      await state.replayOnboarding();
+
+      final restored = state.checklistById('leave-home');
+      expect(restored.items, isNotEmpty);
+      expect(restored.items.first.id, 'leave-home-item-0');
+    },
+  );
 
   test(
     'updateChecklist preserves checked items that still match by label',
@@ -297,7 +376,10 @@ void main() {
       ]);
       expect(updated.run.checkedItemIds, hasLength(1));
       expect(state.progressFor(checklist.id), closeTo(1 / 3, 0.0001));
-      expect(state.verdictFor(checklist.id), 'Not ready to send document');
+      expect(
+        state.verdictFor(checklist.id, _englishLocalizations),
+        'Not ready to send document',
+      );
       expect(
         updated.items
             .where((item) => updated.run.checkedItemIds.contains(item.id))

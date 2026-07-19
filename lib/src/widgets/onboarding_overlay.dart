@@ -10,6 +10,7 @@ import '../onboarding/onboarding_keys.dart';
 import '../screens/edit_screen.dart';
 import '../screens/run_screen.dart';
 import '../state/app_state.dart';
+import '../theme/app_layout.dart';
 
 class OnboardingOverlay extends StatefulWidget {
   const OnboardingOverlay({
@@ -115,7 +116,8 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
                   avoidRect: spotlightRect,
                   insideRect: _insideMessageRectForCurrentStep(spotlightRect),
                   preferAbove:
-                      widget.state.onboardingStep == OnboardingStep.readyState ||
+                      widget.state.onboardingStep ==
+                          OnboardingStep.readyState ||
                       widget.state.onboardingStep ==
                           OnboardingStep.resetChecklist ||
                       widget.state.onboardingStep ==
@@ -129,7 +131,9 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: const Color(0xFFFDF8EE),
-                        borderRadius: BorderRadius.circular(28),
+                        borderRadius: BorderRadius.circular(
+                          AppLayout.cardRadius,
+                        ),
                         boxShadow: const [
                           BoxShadow(
                             color: Color(0x2A000000),
@@ -139,7 +143,7 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
                         ],
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
+                        padding: const EdgeInsets.all(AppLayout.space24),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,7 +158,7 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
                                   ),
                             ),
                             if (overlayContent.showsContinueButton) ...[
-                              const SizedBox(height: 18),
+                              const SizedBox(height: AppLayout.space16),
                               FilledButton(
                                 onPressed:
                                     widget.state.handleReadyStepAcknowledged,
@@ -542,8 +546,8 @@ class _MessageBoxLayoutDelegate extends SingleChildLayoutDelegate {
     this.preferAbove = false,
   });
 
-  static const _safePadding = 24.0;
-  static const _gap = 24.0;
+  static const _safePadding = AppLayout.space24;
+  static const _gap = AppLayout.space24;
 
   final Rect bounds;
   final Rect? anchorRect;

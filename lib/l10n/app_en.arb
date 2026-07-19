@@ -28,7 +28,72 @@
   "createFirstChecklist": "Create your first checklist",
   "libraryEmptyBody": "Build a repeatable routine, run it, and leave with confidence.",
   "addAtLeastOneItem": "Add at least one item.",
+  "reminderHeading": "Reminder",
+  "remindersHeading": "Reminders",
+  "remindMe": "Remind me",
+  "reminderNumber": "Reminder {number}",
+  "@reminderNumber": {
+    "placeholders": {
+      "number": {"type": "int"}
+    }
+  },
+  "addAnotherReminder": "Add another reminder",
+  "addReminder": "Add a reminder",
+  "removeReminder": "Remove reminder",
+  "deleteReminder": "Delete reminder",
+  "monthlyReminderSummary": "Monthly on {day}",
+  "@monthlyReminderSummary": {
+    "placeholders": {
+      "day": {"type": "int"}
+    }
+  },
+  "yearlyReminderSummary": "Yearly on {date}",
+  "@yearlyReminderSummary": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "repeatLabel": "Repeat",
+  "repeatNever": "One-off",
+  "repeatDaily": "Every day",
+  "repeatWeekly": "Weekly",
+  "repeatMonthly": "Monthly",
+  "repeatYearly": "Yearly",
+  "chooseDate": "Choose date",
+  "chooseTime": "Choose time",
+  "dayLabel": "Day",
+  "monthLabel": "Month",
+  "weekdayMondayShort": "Mo",
+  "weekdayTuesdayShort": "Tu",
+  "weekdayWednesdayShort": "We",
+  "weekdayThursdayShort": "Th",
+  "weekdayFridayShort": "Fr",
+  "weekdaySaturdayShort": "Sa",
+  "weekdaySundayShort": "Su",
+  "reminderMustBeFuture": "One-time reminders need a future date and time.",
+  "reminderPermissionTitle": "Notifications are off",
+  "reminderPermissionBody": "The reminder was saved, but AllCheck cannot notify you until notifications are allowed in system settings. On Android, exact alarms may also need permission.",
+  "ok": "OK",
   "checklistDuplicated": "Checklist duplicated",
+  "progressLabel": "{checked} of {total} checked",
+  "@progressLabel": {
+    "placeholders": {
+      "checked": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "completionHistory": "Completion history",
+  "completionCount": "{count, plural, =1{Completed once} other{Completed {count} times}}",
+  "@completionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noCompletionsYet": "No completions yet.",
+  "stateUntouched": "Untouched",
+  "stateInProgress": "In progress",
   "settings": "Settings",
   "settingsPreferences": "Preferences",
   "settingsLanguage": "Language",
@@ -36,11 +101,24 @@
   "settingsLanguageSystem": "System",
   "settingsLanguageEnglish": "English",
   "settingsLanguageChinese": "中文",
+  "settingsLanguageJapanese": "日本語",
+  "settingsLanguageKorean": "한국어",
   "settingsResetBehavior": "Reset behavior",
   "settingsResetBehaviorDescription": "Automatic uses shake on supported phones and long press elsewhere.",
   "settingsResetBehaviorAutomatic": "Automatic",
   "settingsResetBehaviorShake": "Shake",
   "settingsResetBehaviorLongPress": "Long press",
+  "settingsICloud": "iCloud",
+  "settingsICloudSync": "Checklist sync",
+  "settingsICloudWaiting": "Waiting",
+  "settingsICloudSyncing": "Syncing…",
+  "settingsICloudUpToDate": "Up to date",
+  "settingsICloudTryAgain": "Tap to try again",
+  "settingsICloudSignIn": "Sign in to iCloud",
+  "settingsICloudRestricted": "Restricted",
+  "settingsICloudTemporarilyUnavailable": "Temporarily unavailable",
+  "settingsICloudUnsupported": "Not supported",
+  "settingsICloudUnavailable": "Unavailable",
   "settingsOnboarding": "Onboarding",
   "settingsReplayOnboarding": "Replay onboarding",
   "settingsReplayOnboardingDescription": "Walk through the starter checklist again.",
@@ -53,12 +131,16 @@
   "settingsPrivacyPolicyDescription": "Read how AllCheck handles data and permissions.",
   "settingsSupport": "Support",
   "settingsSupportDescription": "Troubleshooting and what to include when you ask for help.",
+  "settingsMoreProjects": "More by Me",
+  "moreProjectsTitle": "More by Me",
+  "moreProjectsOpenProject": "Open project",
   "settingsVersion": "Version",
-  "settingsStoredLocally": "Everything is stored locally on this device.",
-  "privacyPolicyStoredLocally": "All checklist data is stored only on this device.",
+  "settingsStoredLocally": "Checklist definitions sync through your private iCloud storage. Runs, history, and reminders stay on this device.",
+  "privacyPolicyStoredLocally": "Checklist definitions sync through your private iCloud storage. Current runs, completion history, and reminders remain on this device.",
   "privacyPolicyNoAccounts": "AllCheck does not require an account or collect sign-in data.",
   "privacyPolicyNoTracking": "AllCheck does not include ads, analytics, or third-party tracking.",
   "privacyPolicyMotion": "Motion access is used only for the optional shake-to-reset gesture on supported iPhones.",
+  "privacyPolicyNotifications": "Notification access is used only for checklist reminders you choose to schedule.",
   "privacyPolicySharing": "Sharing happens only when you choose Share and uses the system share sheet.",
   "supportVersionContext": "If something feels wrong, include your app version and what you were doing.",
   "supportChecklistContext": "Describe the checklist you opened and the step that failed.",
@@ -95,5 +177,36 @@
     "placeholders": {
       "action": {}
     }
-  }
+  },
+  "requiredField": "Required",
+  "duplicateChecklistTitle": "{title} Copy",
+  "@duplicateChecklistTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderChannelName": "Checklist reminders",
+  "reminderChannelDescription": "Reminders to open and complete a specific checklist.",
+  "starterLeaveHomeTitle": "Leave Home",
+  "starterLeaveHomeAction": "leave home",
+  "starterLeaveHomeKeys": "Keys",
+  "starterLeaveHomeWallet": "Wallet",
+  "starterLeaveHomePhone": "Phone",
+  "starterLeaveHomeHeadphones": "Headphones",
+  "starterSendEmailTitle": "Send Email",
+  "starterSendEmailAction": "send email",
+  "starterSendEmailSenderMailbox": "Sender mailbox",
+  "starterSendEmailRecipient": "Recipient",
+  "starterSendEmailCcAndBcc": "CC and BCC",
+  "starterSendEmailSubjectLine": "Subject line",
+  "starterSendEmailAttachment": "Attachment",
+  "starterSendDocumentTitle": "Send Document",
+  "starterSendDocumentAction": "send document",
+  "starterSendDocumentCorrectFileName": "Correct file name",
+  "starterSendDocumentHeaderAndPageNumber": "Header and page number",
+  "starterSendDocumentCommentsRemoved": "Comments removed",
+  "starterSendDocumentFootnotesReviewed": "Footnotes reviewed",
+  "starterSendDocumentFontChecked": "Font checked"
 }

@@ -6,6 +6,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
+import 'app_localizations_ja.dart';
+import 'app_localizations_ko.dart';
 import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
@@ -95,6 +97,8 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
+    Locale('ja'),
+    Locale('ko'),
     Locale('zh'),
   ];
 
@@ -266,11 +270,233 @@ abstract class AppLocalizations {
   /// **'Add at least one item.'**
   String get addAtLeastOneItem;
 
+  /// No description provided for @reminderHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get reminderHeading;
+
+  /// No description provided for @remindersHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get remindersHeading;
+
+  /// No description provided for @remindMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me'**
+  String get remindMe;
+
+  /// No description provided for @reminderNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder {number}'**
+  String reminderNumber(int number);
+
+  /// No description provided for @addAnotherReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another reminder'**
+  String get addAnotherReminder;
+
+  /// No description provided for @addReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a reminder'**
+  String get addReminder;
+
+  /// No description provided for @removeReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove reminder'**
+  String get removeReminder;
+
+  /// No description provided for @deleteReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete reminder'**
+  String get deleteReminder;
+
+  /// No description provided for @monthlyReminderSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly on {day}'**
+  String monthlyReminderSummary(int day);
+
+  /// No description provided for @yearlyReminderSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly on {date}'**
+  String yearlyReminderSummary(String date);
+
+  /// No description provided for @repeatLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get repeatLabel;
+
+  /// No description provided for @repeatNever.
+  ///
+  /// In en, this message translates to:
+  /// **'One-off'**
+  String get repeatNever;
+
+  /// No description provided for @repeatDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get repeatDaily;
+
+  /// No description provided for @repeatWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get repeatWeekly;
+
+  /// No description provided for @repeatMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get repeatMonthly;
+
+  /// No description provided for @repeatYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get repeatYearly;
+
+  /// No description provided for @chooseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose date'**
+  String get chooseDate;
+
+  /// No description provided for @chooseTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose time'**
+  String get chooseTime;
+
+  /// No description provided for @dayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get dayLabel;
+
+  /// No description provided for @monthLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get monthLabel;
+
+  /// No description provided for @weekdayMondayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Mo'**
+  String get weekdayMondayShort;
+
+  /// No description provided for @weekdayTuesdayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Tu'**
+  String get weekdayTuesdayShort;
+
+  /// No description provided for @weekdayWednesdayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'We'**
+  String get weekdayWednesdayShort;
+
+  /// No description provided for @weekdayThursdayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Th'**
+  String get weekdayThursdayShort;
+
+  /// No description provided for @weekdayFridayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Fr'**
+  String get weekdayFridayShort;
+
+  /// No description provided for @weekdaySaturdayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sa'**
+  String get weekdaySaturdayShort;
+
+  /// No description provided for @weekdaySundayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Su'**
+  String get weekdaySundayShort;
+
+  /// No description provided for @reminderMustBeFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time reminders need a future date and time.'**
+  String get reminderMustBeFuture;
+
+  /// No description provided for @reminderPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off'**
+  String get reminderPermissionTitle;
+
+  /// No description provided for @reminderPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The reminder was saved, but AllCheck cannot notify you until notifications are allowed in system settings. On Android, exact alarms may also need permission.'**
+  String get reminderPermissionBody;
+
+  /// No description provided for @ok.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get ok;
+
   /// No description provided for @checklistDuplicated.
   ///
   /// In en, this message translates to:
   /// **'Checklist duplicated'**
   String get checklistDuplicated;
+
+  /// No description provided for @progressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{checked} of {total} checked'**
+  String progressLabel(int checked, int total);
+
+  /// No description provided for @completionHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Completion history'**
+  String get completionHistory;
+
+  /// No description provided for @completionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Completed once} other{Completed {count} times}}'**
+  String completionCount(int count);
+
+  /// No description provided for @noCompletionsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No completions yet.'**
+  String get noCompletionsYet;
+
+  /// No description provided for @stateUntouched.
+  ///
+  /// In en, this message translates to:
+  /// **'Untouched'**
+  String get stateUntouched;
+
+  /// No description provided for @stateInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get stateInProgress;
 
   /// No description provided for @settings.
   ///
@@ -314,6 +540,18 @@ abstract class AppLocalizations {
   /// **'中文'**
   String get settingsLanguageChinese;
 
+  /// No description provided for @settingsLanguageJapanese.
+  ///
+  /// In en, this message translates to:
+  /// **'日本語'**
+  String get settingsLanguageJapanese;
+
+  /// No description provided for @settingsLanguageKorean.
+  ///
+  /// In en, this message translates to:
+  /// **'한국어'**
+  String get settingsLanguageKorean;
+
   /// No description provided for @settingsResetBehavior.
   ///
   /// In en, this message translates to:
@@ -343,6 +581,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Long press'**
   String get settingsResetBehaviorLongPress;
+
+  /// No description provided for @settingsICloud.
+  ///
+  /// In en, this message translates to:
+  /// **'iCloud'**
+  String get settingsICloud;
+
+  /// No description provided for @settingsICloudSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist sync'**
+  String get settingsICloudSync;
+
+  /// No description provided for @settingsICloudWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get settingsICloudWaiting;
+
+  /// No description provided for @settingsICloudSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get settingsICloudSyncing;
+
+  /// No description provided for @settingsICloudUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get settingsICloudUpToDate;
+
+  /// No description provided for @settingsICloudTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to try again'**
+  String get settingsICloudTryAgain;
+
+  /// No description provided for @settingsICloudSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to iCloud'**
+  String get settingsICloudSignIn;
+
+  /// No description provided for @settingsICloudRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Restricted'**
+  String get settingsICloudRestricted;
+
+  /// No description provided for @settingsICloudTemporarilyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporarily unavailable'**
+  String get settingsICloudTemporarilyUnavailable;
+
+  /// No description provided for @settingsICloudUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not supported'**
+  String get settingsICloudUnsupported;
+
+  /// No description provided for @settingsICloudUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get settingsICloudUnavailable;
 
   /// No description provided for @settingsOnboarding.
   ///
@@ -416,6 +720,24 @@ abstract class AppLocalizations {
   /// **'Troubleshooting and what to include when you ask for help.'**
   String get settingsSupportDescription;
 
+  /// No description provided for @settingsMoreProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'More by Me'**
+  String get settingsMoreProjects;
+
+  /// No description provided for @moreProjectsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More by Me'**
+  String get moreProjectsTitle;
+
+  /// No description provided for @moreProjectsOpenProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Open project'**
+  String get moreProjectsOpenProject;
+
   /// No description provided for @settingsVersion.
   ///
   /// In en, this message translates to:
@@ -425,13 +747,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsStoredLocally.
   ///
   /// In en, this message translates to:
-  /// **'Everything is stored locally on this device.'**
+  /// **'Checklist definitions sync through your private iCloud storage. Runs, history, and reminders stay on this device.'**
   String get settingsStoredLocally;
 
   /// No description provided for @privacyPolicyStoredLocally.
   ///
   /// In en, this message translates to:
-  /// **'All checklist data is stored only on this device.'**
+  /// **'Checklist definitions sync through your private iCloud storage. Current runs, completion history, and reminders remain on this device.'**
   String get privacyPolicyStoredLocally;
 
   /// No description provided for @privacyPolicyNoAccounts.
@@ -451,6 +773,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Motion access is used only for the optional shake-to-reset gesture on supported iPhones.'**
   String get privacyPolicyMotion;
+
+  /// No description provided for @privacyPolicyNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification access is used only for checklist reminders you choose to schedule.'**
+  String get privacyPolicyNotifications;
 
   /// No description provided for @privacyPolicySharing.
   ///
@@ -613,6 +941,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not ready to {action}'**
   String notReadyTo(Object action);
+
+  /// No description provided for @requiredField.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get requiredField;
+
+  /// No description provided for @duplicateChecklistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} Copy'**
+  String duplicateChecklistTitle(String title);
+
+  /// No description provided for @reminderChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist reminders'**
+  String get reminderChannelName;
+
+  /// No description provided for @reminderChannelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders to open and complete a specific checklist.'**
+  String get reminderChannelDescription;
+
+  /// No description provided for @starterLeaveHomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave Home'**
+  String get starterLeaveHomeTitle;
+
+  /// No description provided for @starterLeaveHomeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'leave home'**
+  String get starterLeaveHomeAction;
+
+  /// No description provided for @starterLeaveHomeKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys'**
+  String get starterLeaveHomeKeys;
+
+  /// No description provided for @starterLeaveHomeWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get starterLeaveHomeWallet;
+
+  /// No description provided for @starterLeaveHomePhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get starterLeaveHomePhone;
+
+  /// No description provided for @starterLeaveHomeHeadphones.
+  ///
+  /// In en, this message translates to:
+  /// **'Headphones'**
+  String get starterLeaveHomeHeadphones;
+
+  /// No description provided for @starterSendEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Email'**
+  String get starterSendEmailTitle;
+
+  /// No description provided for @starterSendEmailAction.
+  ///
+  /// In en, this message translates to:
+  /// **'send email'**
+  String get starterSendEmailAction;
+
+  /// No description provided for @starterSendEmailSenderMailbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender mailbox'**
+  String get starterSendEmailSenderMailbox;
+
+  /// No description provided for @starterSendEmailRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient'**
+  String get starterSendEmailRecipient;
+
+  /// No description provided for @starterSendEmailCcAndBcc.
+  ///
+  /// In en, this message translates to:
+  /// **'CC and BCC'**
+  String get starterSendEmailCcAndBcc;
+
+  /// No description provided for @starterSendEmailSubjectLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject line'**
+  String get starterSendEmailSubjectLine;
+
+  /// No description provided for @starterSendEmailAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment'**
+  String get starterSendEmailAttachment;
+
+  /// No description provided for @starterSendDocumentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Document'**
+  String get starterSendDocumentTitle;
+
+  /// No description provided for @starterSendDocumentAction.
+  ///
+  /// In en, this message translates to:
+  /// **'send document'**
+  String get starterSendDocumentAction;
+
+  /// No description provided for @starterSendDocumentCorrectFileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct file name'**
+  String get starterSendDocumentCorrectFileName;
+
+  /// No description provided for @starterSendDocumentHeaderAndPageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Header and page number'**
+  String get starterSendDocumentHeaderAndPageNumber;
+
+  /// No description provided for @starterSendDocumentCommentsRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments removed'**
+  String get starterSendDocumentCommentsRemoved;
+
+  /// No description provided for @starterSendDocumentFootnotesReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Footnotes reviewed'**
+  String get starterSendDocumentFootnotesReviewed;
+
+  /// No description provided for @starterSendDocumentFontChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Font checked'**
+  String get starterSendDocumentFontChecked;
 }
 
 class _AppLocalizationsDelegate
@@ -626,7 +1098,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'zh'].contains(locale.languageCode);
+      <String>['en', 'ja', 'ko', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -637,6 +1109,10 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'en':
       return AppLocalizationsEn();
+    case 'ja':
+      return AppLocalizationsJa();
+    case 'ko':
+      return AppLocalizationsKo();
     case 'zh':
       return AppLocalizationsZh();
   }

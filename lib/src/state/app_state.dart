@@ -1,13 +1,22 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../data/app_preferences_repository.dart';
 import '../data/checklist_repository.dart';
 import '../data/starter_checklists.dart';
+import '../l10n.dart';
+import '../../l10n/app_localizations.dart';
 import '../models/app_settings.dart';
 import '../models/checklist.dart';
 import '../models/checklist_item.dart';
+import '../models/checklist_reminder.dart';
 import '../models/checklist_run.dart';
 import '../models/onboarding_progress.dart';
+import '../notifications/checklist_reminder_scheduler.dart';
+import '../sync/checklist_sync_coordinator.dart';
+import '../sync/cloud_checklist_store.dart';
 
 class AppState extends ChangeNotifier {
   AppState({
@@ -15,19 +24,33 @@ class AppState extends ChangeNotifier {
     required AppPreferencesRepository preferencesRepository,
     required List<Checklist> checklists,
     required OnboardingProgress onboardingProgress,
+    ChecklistReminderScheduler reminderScheduler =
+        const NoopChecklistReminderScheduler(),
+    ChecklistSyncCoordinator? syncCoordinator,
+    bool freshInstall = false,
     this.localeMode = AppLocaleMode.system,
     this.hiddenResetMode = HiddenResetMode.auto,
   }) : _repository = repository,
        _preferencesRepository = preferencesRepository,
+       _reminderScheduler = reminderScheduler,
+       _syncCoordinator = syncCoordinator,
+       _needsInitialCloudMerge = freshInstall,
        _checklists = List<Checklist>.from(checklists),
        _onboardingProgress = _normalizedOnboardingProgress(
          checklists: checklists,
          onboardingProgress: onboardingProgress,
-       );
+       ) {
+    _syncCoordinator?.addListener(_handleSyncStateChanged);
+  }
 
   final ChecklistRepository _repository;
   final AppPreferencesRepository _preferencesRepository;
+  final ChecklistReminderScheduler _reminderScheduler;
+  final ChecklistSyncCoordinator? _syncCoordinator;
   final List<Checklist> _checklists;
+  bool _needsInitialCloudMerge;
+  bool _syncInProgress = false;
+  bool _syncRequested = false;
   OnboardingProgress _onboardingProgress;
   AppLocaleMode localeMode;
   HiddenResetMode hiddenResetMode;
@@ -57,6 +80,9 @@ class AppState extends ChangeNotifier {
   static Future<AppState> bootstrap({
     ChecklistRepository? repository,
     AppPreferencesRepository? preferencesRepository,
+    ChecklistReminderScheduler reminderScheduler =
+        const NoopChecklistReminderScheduler(),
+    ChecklistSyncCoordinator? syncCoordinator,
   }) async {
     final resolvedRepository = repository ?? await ChecklistRepository.create();
     final resolvedPreferencesRepository =
@@ -65,7 +91,11 @@ class AppState extends ChangeNotifier {
     final preferences = await resolvedPreferencesRepository.loadPreferences();
     final onboardingProgress = preferences.onboardingProgress;
     final initialChecklists = storedChecklists.isEmpty
-        ? starterChecklists()
+        ? starterChecklists(
+            resolveAppLocalizations(
+              preferences.locale ?? PlatformDispatcher.instance.locale,
+            ),
+          )
         : storedChecklists;
     final normalizedOnboardingProgress = _normalizedOnboardingProgress(
       checklists: initialChecklists,
@@ -87,6 +117,9 @@ class AppState extends ChangeNotifier {
       preferencesRepository: resolvedPreferencesRepository,
       checklists: initialChecklists,
       onboardingProgress: normalizedOnboardingProgress,
+      reminderScheduler: reminderScheduler,
+      syncCoordinator: syncCoordinator,
+      freshInstall: storedChecklists.isEmpty,
       localeMode: preferences.localeMode,
       hiddenResetMode: preferences.hiddenResetMode,
     );
@@ -98,6 +131,8 @@ class AppState extends ChangeNotifier {
     OnboardingProgress onboardingProgress = OnboardingProgress.completed,
     AppLocaleMode localeMode = AppLocaleMode.system,
     HiddenResetMode hiddenResetMode = HiddenResetMode.auto,
+    ChecklistReminderScheduler reminderScheduler =
+        const NoopChecklistReminderScheduler(),
   }) {
     final normalizedOnboardingProgress = _normalizedOnboardingProgress(
       checklists: checklists,
@@ -116,6 +151,7 @@ class AppState extends ChangeNotifier {
           ),
       checklists: checklists,
       onboardingProgress: normalizedOnboardingProgress,
+      reminderScheduler: reminderScheduler,
       localeMode: localeMode,
       hiddenResetMode: hiddenResetMode,
     );
@@ -123,11 +159,21 @@ class AppState extends ChangeNotifier {
 
   List<Checklist> get checklists => List<Checklist>.unmodifiable(_checklists);
 
+  ChecklistSyncState get syncState =>
+      _syncCoordinator?.state ?? ChecklistSyncState.idle;
+
+  CloudAccountStatus get cloudAccountStatus =>
+      _syncCoordinator?.accountStatus ?? CloudAccountStatus.unsupported;
+
+  DateTime? get lastSyncedAt => _syncCoordinator?.lastSyncedAt;
+
   Locale? get locale {
     return switch (localeMode) {
       AppLocaleMode.system => null,
       AppLocaleMode.english => const Locale('en'),
       AppLocaleMode.chinese => const Locale('zh'),
+      AppLocaleMode.japanese => const Locale('ja'),
+      AppLocaleMode.korean => const Locale('ko'),
     };
   }
 
@@ -181,28 +227,29 @@ class AppState extends ChangeNotifier {
     return checklist.checkedCount / checklist.items.length;
   }
 
-  String progressLabelFor(String checklistId) {
+  String progressLabelFor(String checklistId, AppLocalizations l10n) {
     final checklist = checklistById(checklistId);
-    return '${checklist.checkedCount} of ${checklist.items.length} checked';
+    return l10n.progressLabel(checklist.checkedCount, checklist.items.length);
   }
 
-  String verdictFor(String checklistId) {
+  String verdictFor(String checklistId, AppLocalizations l10n) {
     final checklist = checklistById(checklistId);
-    final prefix = checklist.isReady ? 'Ready' : 'Not ready';
-    return '$prefix to ${checklist.actionLabel}';
+    return checklist.isReady
+        ? l10n.readyTo(checklist.actionLabel)
+        : l10n.notReadyTo(checklist.actionLabel);
   }
 
-  String stateLabelFor(String checklistId) {
+  String stateLabelFor(String checklistId, AppLocalizations l10n) {
     final checklist = checklistById(checklistId);
     if (checklist.isReady) {
-      return 'Ready';
+      return l10n.ready;
     }
 
     if (checklist.checkedCount == 0) {
-      return 'Untouched';
+      return l10n.stateUntouched;
     }
 
-    return 'In progress';
+    return l10n.stateInProgress;
   }
 
   bool isItemChecked(String checklistId, String itemId) {
@@ -234,11 +281,22 @@ class AppState extends ChangeNotifier {
       nextCheckedIds.add(itemId);
     }
 
+    final changedAt = DateTime.now();
+    final completesCurrentRun =
+        checklist.run.completedAt == null &&
+        checklist.items.isNotEmpty &&
+        nextCheckedIds.length == checklist.items.length;
     final updatedChecklist = checklist.copyWith(
       run: ChecklistRun(
         checkedItemIds: nextCheckedIds,
-        updatedAt: DateTime.now(),
+        updatedAt: changedAt,
+        completedAt: completesCurrentRun
+            ? changedAt
+            : checklist.run.completedAt,
       ),
+      completionHistory: completesCurrentRun
+          ? <DateTime>[...checklist.completionHistory, changedAt]
+          : checklist.completionHistory,
     );
     _replaceChecklist(updatedChecklist);
     final didAdvanceOnboarding = _advanceOnboardingAfterToggle(
@@ -246,10 +304,7 @@ class AppState extends ChangeNotifier {
       itemId: itemId,
       updatedChecklist: updatedChecklist,
     );
-    await _persist(
-      saveChecklists: true,
-      savePreferences: didAdvanceOnboarding,
-    );
+    await _persist(saveChecklists: true, savePreferences: didAdvanceOnboarding);
   }
 
   Future<void> startOver(String checklistId) async {
@@ -269,10 +324,7 @@ class AppState extends ChangeNotifier {
       );
     }
 
-    await _persist(
-      saveChecklists: true,
-      savePreferences: didAdvanceOnboarding,
-    );
+    await _persist(saveChecklists: true, savePreferences: didAdvanceOnboarding);
   }
 
   Future<void> handleReadyStepAcknowledged() async {
@@ -357,27 +409,24 @@ class AppState extends ChangeNotifier {
     }
 
     _onboardingProgress = OnboardingProgress.firstLaunch;
-    await _persist(
-      saveChecklists: needsStarterRestore,
-      savePreferences: true,
-    );
+    await _persist(saveChecklists: needsStarterRestore, savePreferences: true);
   }
 
-  Future<void> createChecklist({
+  Future<Checklist> createChecklist({
     required String title,
     required String actionLabel,
     required List<String> itemLabels,
   }) async {
-    _checklists.add(
-      Checklist(
-        id: _newId('checklist'),
-        title: title.trim(),
-        actionLabel: actionLabel.trim(),
-        items: _buildItems(itemLabels),
-        run: _freshRun(),
-      ),
+    final checklist = Checklist(
+      id: _newId('checklist'),
+      title: title.trim(),
+      actionLabel: actionLabel.trim(),
+      items: _buildItems(itemLabels),
+      run: _freshRun(),
     );
+    _checklists.add(checklist);
     await _persist(saveChecklists: true);
+    return checklist;
   }
 
   Future<void> updateChecklist({
@@ -400,20 +449,52 @@ class AppState extends ChangeNotifier {
         run: ChecklistRun(
           checkedItemIds: preservedCheckedIds,
           updatedAt: DateTime.now(),
+          completedAt: checklist.run.completedAt,
         ),
       ),
     );
     await _persist(saveChecklists: true);
+    final updatedChecklist = checklistById(checklistId);
+    if (updatedChecklist.reminders.isNotEmpty) {
+      try {
+        await _reminderScheduler.replace(
+          checklist,
+          updatedChecklist,
+          requestPermission: false,
+        );
+      } catch (_) {
+        // The checklist edit is still safely stored if the OS rejects a reminder.
+      }
+    }
   }
 
-  Future<Checklist> duplicateChecklist(String checklistId) async {
+  Future<bool> setReminders(
+    String checklistId,
+    List<ChecklistReminder> reminders,
+  ) async {
+    final previous = checklistById(checklistId);
+    final next = previous.copyWith(reminders: reminders);
+    _replaceChecklist(next);
+    await _persist(saveChecklists: true);
+
+    try {
+      return await _reminderScheduler.replace(previous, next);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<Checklist> duplicateChecklist(
+    String checklistId, {
+    required String duplicateTitle,
+  }) async {
     final checklist = checklistById(checklistId);
     final sourceIndex = _checklists.indexWhere(
       (candidate) => candidate.id == checklistId,
     );
     final duplicate = Checklist(
       id: _newId('checklist'),
-      title: '${checklist.title} Copy',
+      title: duplicateTitle,
       actionLabel: checklist.actionLabel,
       items: [
         for (final item in checklist.items)
@@ -427,8 +508,14 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> deleteChecklist(String checklistId) async {
+    final checklist = checklistById(checklistId);
     _checklists.removeWhere((checklist) => checklist.id == checklistId);
     await _persist(saveChecklists: true);
+    try {
+      await _reminderScheduler.cancel(checklist);
+    } catch (_) {
+      // Deletion remains complete even if the OS cancellation call fails.
+    }
   }
 
   Future<void> reorderChecklists(int oldIndex, int newIndex) async {
@@ -460,6 +547,156 @@ class AppState extends ChangeNotifier {
     }
 
     notifyListeners();
+    if (saveChecklists) {
+      unawaited(syncNow());
+    }
+  }
+
+  Future<void> syncNow() async {
+    final coordinator = _syncCoordinator;
+    if (coordinator == null) {
+      return;
+    }
+    if (_syncInProgress) {
+      _syncRequested = true;
+      return;
+    }
+
+    _syncInProgress = true;
+    try {
+      do {
+        _syncRequested = false;
+        final beforeSync = List<Checklist>.from(_checklists);
+        final merged = await coordinator.synchronize(
+          beforeSync,
+          freshInstall: _needsInitialCloudMerge,
+        );
+        if (coordinator.state == ChecklistSyncState.synced) {
+          _needsInitialCloudMerge = false;
+          final reconciled = _reconcileSyncResult(
+            beforeSync: beforeSync,
+            synced: merged,
+            current: _checklists,
+          );
+          _checklists
+            ..clear()
+            ..addAll(reconciled);
+          await _repository.saveAll(_checklists);
+          final normalizedOnboarding = _normalizedOnboardingProgress(
+            checklists: _checklists,
+            onboardingProgress: _onboardingProgress,
+          );
+          if (normalizedOnboarding != _onboardingProgress) {
+            _onboardingProgress = normalizedOnboarding;
+            await _preferencesRepository.savePreferences(
+              AppPreferences(
+                onboardingProgress: _onboardingProgress,
+                localeMode: localeMode,
+                hiddenResetMode: hiddenResetMode,
+              ),
+            );
+          }
+          notifyListeners();
+        }
+      } while (_syncRequested);
+    } finally {
+      _syncInProgress = false;
+    }
+  }
+
+  void _handleSyncStateChanged() {
+    notifyListeners();
+  }
+
+  List<Checklist> _reconcileSyncResult({
+    required List<Checklist> beforeSync,
+    required List<Checklist> synced,
+    required List<Checklist> current,
+  }) {
+    final beforeById = {for (final item in beforeSync) item.id: item};
+    final syncedById = {for (final item in synced) item.id: item};
+    final currentById = {for (final item in current) item.id: item};
+    final beforeOrder = beforeSync.map((item) => item.id).toList();
+    final currentOrder = current.map((item) => item.id).toList();
+    final orderChanged = !listEquals(beforeOrder, currentOrder);
+    final result = <Checklist>[];
+
+    Iterable<String> preferredOrder = orderChanged
+        ? currentOrder
+        : synced.map((item) => item.id);
+    for (final id in preferredOrder) {
+      final currentChecklist = currentById[id];
+      final syncedChecklist = syncedById[id];
+      final beforeChecklist = beforeById[id];
+      final changedLocally =
+          currentChecklist != null &&
+          (beforeChecklist == null ||
+              !_sameDefinition(currentChecklist, beforeChecklist));
+
+      if (syncedChecklist == null) {
+        if (changedLocally) {
+          result.add(currentChecklist);
+        }
+        continue;
+      }
+      if (currentChecklist == null) {
+        result.add(syncedChecklist);
+      } else if (changedLocally) {
+        result.add(currentChecklist);
+      } else {
+        result.add(_preserveLocalActivity(syncedChecklist, currentChecklist));
+      }
+    }
+
+    for (final syncedChecklist in synced) {
+      if (!result.any((item) => item.id == syncedChecklist.id) &&
+          !currentById.containsKey(syncedChecklist.id)) {
+        result.add(syncedChecklist);
+      }
+    }
+    for (final currentChecklist in current) {
+      if (!result.any((item) => item.id == currentChecklist.id) &&
+          !beforeById.containsKey(currentChecklist.id)) {
+        result.add(currentChecklist);
+      }
+    }
+    return result;
+  }
+
+  Checklist _preserveLocalActivity(Checklist synced, Checklist local) {
+    return synced.copyWith(
+      run: ChecklistRun(
+        checkedItemIds: _matchCheckedItemsByLabel(
+          existingChecklist: local,
+          updatedItems: synced.items,
+        ),
+        updatedAt: local.run.updatedAt,
+        completedAt: local.run.completedAt,
+      ),
+      completionHistory: local.completionHistory,
+      reminders: local.reminders,
+    );
+  }
+
+  bool _sameDefinition(Checklist left, Checklist right) {
+    if (left.title != right.title ||
+        left.actionLabel != right.actionLabel ||
+        left.items.length != right.items.length) {
+      return false;
+    }
+    for (var index = 0; index < left.items.length; index += 1) {
+      if (left.items[index].id != right.items[index].id ||
+          left.items[index].label != right.items[index].label) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  @override
+  void dispose() {
+    _syncCoordinator?.removeListener(_handleSyncStateChanged);
+    super.dispose();
   }
 
   Future<void> _setOnboardingProgress(OnboardingProgress nextProgress) async {

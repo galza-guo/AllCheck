@@ -10,6 +10,8 @@ import '../models/checklist.dart';
 import '../models/onboarding_progress.dart';
 import '../onboarding/onboarding_keys.dart';
 import '../state/app_state.dart';
+import '../theme/app_layout.dart';
+import '../widgets/app_page.dart';
 import 'edit_screen.dart';
 import 'run_screen.dart';
 import 'settings_screen.dart';
@@ -28,13 +30,19 @@ class LibraryScreen extends StatefulWidget {
 
 class _LibraryScreenState extends State<LibraryScreen> {
   static const _appBarLogoKey = ValueKey<String>('app-bar-logo');
-  static const _listHorizontalPadding = 20.0;
-  static const _listTopPadding = 12.0;
+  static const _listHorizontalPadding = AppLayout.gutter;
+  static const _listTopPadding = AppLayout.space12;
   static const _listBottomPadding = 112.0;
-  static const _rowGap = 14.0;
-  static const _rowHorizontalPadding = 18.0;
-  static const _rowVerticalPadding = 20.0;
-  static const _createButtonSize = 56.0;
+  static const _rowGap = AppLayout.space16;
+  static const _rowHorizontalPadding = AppLayout.cardPadding;
+  static const _rowVerticalPadding = AppLayout.cardPadding;
+  static const _createButtonSize = AppLayout.primaryActionSize;
+
+  static Widget _reorderProxyDecorator(
+    Widget child,
+    int index,
+    Animation<double> animation,
+  ) => child;
 
   bool _isOpeningOnboardingChecklist = false;
   bool _isOpeningCreateScreen = false;
@@ -48,7 +56,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
     return Scaffold(
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      appBar: AppBar(
+      appBar: AllCheckAppBar(
+        automaticallyImplyLeading: false,
         title: Semantics(
           label: context.l10n.appName,
           image: true,
@@ -73,46 +82,50 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ],
       ),
       body: SafeArea(
-        child: checklists.isEmpty
-            ? const _EmptyLibrary()
-            : LayoutBuilder(
-                builder: (context, constraints) {
-                  final topPadding = _libraryTopPadding(
-                    context,
-                    constraints,
-                    checklists,
-                  );
+        child: AppContentFrame(
+          child: checklists.isEmpty
+              ? const _EmptyLibrary()
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    final topPadding = _libraryTopPadding(
+                      context,
+                      constraints,
+                      checklists,
+                    );
 
-                  if (isOnboardingActive) {
-                    return ListView.builder(
+                    if (isOnboardingActive) {
+                      return ListView.builder(
+                        padding: _listPadding(topPadding),
+                        itemCount: checklists.length,
+                        itemBuilder: (context, index) {
+                          final checklist = checklists[index];
+                          return _buildOnboardingRow(
+                            state: state,
+                            checklist: checklist,
+                          );
+                        },
+                      );
+                    }
+
+                    return ReorderableListView.builder(
                       padding: _listPadding(topPadding),
+                      proxyDecorator: _reorderProxyDecorator,
+                      buildDefaultDragHandles: false,
                       itemCount: checklists.length,
                       itemBuilder: (context, index) {
                         final checklist = checklists[index];
-                        return _buildOnboardingRow(
+                        return _buildReorderableRow(
+                          context: context,
                           state: state,
                           checklist: checklist,
+                          index: index,
                         );
                       },
+                      onReorder: state.reorderChecklists,
                     );
-                  }
-
-                  return ReorderableListView.builder(
-                    padding: _listPadding(topPadding),
-                    itemCount: checklists.length,
-                    itemBuilder: (context, index) {
-                      final checklist = checklists[index];
-                      return _buildReorderableRow(
-                        context: context,
-                        state: state,
-                        checklist: checklist,
-                        index: index,
-                      );
-                    },
-                    onReorder: state.reorderChecklists,
-                  );
-                },
-              ),
+                  },
+                ),
+        ),
       ),
       floatingActionButton: _LibraryCreateButton(
         buttonKey: OnboardingKeys.libraryCreateButton,
@@ -237,6 +250,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         context,
         constraints,
         checklist.title,
+        hasReminder: checklist.hasActiveReminders,
       );
     }
 
@@ -250,8 +264,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   double _estimateChecklistRowHeight(
     BuildContext context,
     BoxConstraints constraints,
-    String title,
-  ) {
+    String title, {
+    required bool hasReminder,
+  }) {
     final theme = Theme.of(context);
     final textStyle =
         theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600) ??
@@ -260,7 +275,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       0.0,
       constraints.maxWidth -
           (_listHorizontalPadding * 2) -
-          (_rowHorizontalPadding * 2),
+          (_rowHorizontalPadding * 2) -
+          (hasReminder ? 28 : 0),
     );
     final painter = TextPainter(
       text: TextSpan(text: title, style: textStyle),
@@ -287,6 +303,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         child: _ChecklistRow(
           rowId: checklist.id,
           title: checklist.title,
+          hasReminder: checklist.hasActiveReminders,
           onTap: state.onboardingAllowsChecklistOpen(checklist.id)
               ? () => _openOnboardingChecklist(checklist.id)
               : null,
@@ -304,96 +321,132 @@ class _LibraryScreenState extends State<LibraryScreen> {
     return Padding(
       key: ValueKey<String>(checklist.id),
       padding: const EdgeInsets.only(bottom: _rowGap),
-      child: ReorderableDelayedDragStartListener(
-        index: index,
-        child: Slidable(
-          key: ValueKey<String>('library-row-${checklist.id}'),
-          startActionPane: ActionPane(
-            motion: const BehindMotion(),
-            extentRatio: 0.34,
-            children: [
-              SlidableAction(
-                onPressed: (_) async {
-                  await state.duplicateChecklist(checklist.id);
-                  if (!context.mounted) {
-                    return;
-                  }
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(context.l10n.checklistDuplicated)),
-                  );
-                },
-                backgroundColor: Theme.of(
-                  context,
-                ).colorScheme.secondaryContainer,
-                foregroundColor: Theme.of(
-                  context,
-                ).colorScheme.onSecondaryContainer,
-                label: context.l10n.duplicate,
-                borderRadius: BorderRadius.circular(24),
-                spacing: 0,
-              ),
-            ],
-          ),
-          endActionPane: ActionPane(
-            motion: const BehindMotion(),
-            extentRatio: 0.34,
-            children: [
-              SlidableAction(
-                onPressed: (_) async {
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (dialogContext) {
-                      return AlertDialog(
-                        title: Text(context.l10n.deleteChecklistQuestion),
-                        content: Text(context.l10n.cannotUndo),
-                        actions: [
-                          TextButton(
-                            onPressed: () =>
-                                Navigator.of(dialogContext).pop(false),
-                            child: Text(context.l10n.cancel),
-                          ),
-                          TextButton(
-                            onPressed: () =>
-                                Navigator.of(dialogContext).pop(true),
-                            style: TextButton.styleFrom(
-                              foregroundColor: Theme.of(
-                                context,
-                              ).colorScheme.error,
-                            ),
-                            child: Text(context.l10n.delete),
-                          ),
-                        ],
+      child: Stack(
+        children: [
+          ReorderableDelayedDragStartListener(
+            index: index,
+            child: Slidable(
+              key: ValueKey<String>('library-row-${checklist.id}'),
+              startActionPane: ActionPane(
+                motion: const BehindMotion(),
+                extentRatio: 0.34,
+                children: [
+                  SlidableAction(
+                    onPressed: (_) async {
+                      await state.duplicateChecklist(
+                        checklist.id,
+                        duplicateTitle: context.l10n.duplicateChecklistTitle(
+                          checklist.title,
+                        ),
+                      );
+                      if (!context.mounted) {
+                        return;
+                      }
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(context.l10n.checklistDuplicated),
+                        ),
                       );
                     },
-                  );
-
-                  if (confirmed == true) {
-                    await state.deleteChecklist(checklist.id);
-                  }
-                },
-                backgroundColor: Theme.of(context).colorScheme.errorContainer,
-                foregroundColor: Theme.of(context).colorScheme.onErrorContainer,
-                label: context.l10n.delete,
-                borderRadius: BorderRadius.circular(24),
-                spacing: 0,
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.secondaryContainer,
+                    foregroundColor: Theme.of(
+                      context,
+                    ).colorScheme.onSecondaryContainer,
+                    label: context.l10n.duplicate,
+                    borderRadius: BorderRadius.circular(AppLayout.cardRadius),
+                    spacing: 0,
+                  ),
+                ],
               ),
-            ],
+              endActionPane: ActionPane(
+                motion: const BehindMotion(),
+                extentRatio: 0.34,
+                children: [
+                  SlidableAction(
+                    onPressed: (_) async {
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (dialogContext) {
+                          return AlertDialog(
+                            title: Text(context.l10n.deleteChecklistQuestion),
+                            content: Text(context.l10n.cannotUndo),
+                            actions: [
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.of(dialogContext).pop(false),
+                                child: Text(context.l10n.cancel),
+                              ),
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.of(dialogContext).pop(true),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.error,
+                                ),
+                                child: Text(context.l10n.delete),
+                              ),
+                            ],
+                          );
+                        },
+                      );
+
+                      if (confirmed == true) {
+                        await state.deleteChecklist(checklist.id);
+                      }
+                    },
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.errorContainer,
+                    foregroundColor: Theme.of(
+                      context,
+                    ).colorScheme.onErrorContainer,
+                    label: context.l10n.delete,
+                    borderRadius: BorderRadius.circular(AppLayout.cardRadius),
+                    spacing: 0,
+                  ),
+                ],
+              ),
+              child: _ChecklistRow(
+                rowId: checklist.id,
+                title: checklist.title,
+                hasReminder: checklist.hasActiveReminders,
+                reservesReorderSpace: true,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => RunScreen(
+                        checklistId: checklist.id,
+                        hiddenResetMode: state.hiddenResetMode,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
-          child: _ChecklistRow(
-            rowId: checklist.id,
-            title: checklist.title,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => RunScreen(
-                    checklistId: checklist.id,
-                    hiddenResetMode: state.hiddenResetMode,
+          PositionedDirectional(
+            top: 0,
+            bottom: 0,
+            end: AppLayout.cardPadding - AppLayout.controlOpticalInset,
+            child: Center(
+              child: ReorderableDragStartListener(
+                key: ValueKey<String>('library-drag-${checklist.id}'),
+                index: index,
+                child: Semantics(
+                  button: true,
+                  label: context.l10n.reorderItemTooltip,
+                  child: const SizedBox.square(
+                    dimension: AppLayout.headerHitTarget,
+                    child: Icon(Icons.reorder),
                   ),
                 ),
-              );
-            },
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -448,7 +501,11 @@ class _LibraryCreateButton extends StatelessWidget {
           tapTargetSize: MaterialTapTargetSize.padded,
           visualDensity: VisualDensity.standard,
         ),
-        child: Icon(Icons.add, size: 28, semanticLabel: label),
+        child: Icon(
+          Icons.add,
+          size: AppLayout.primaryActionIconSize,
+          semanticLabel: label,
+        ),
       ),
     );
   }
@@ -459,11 +516,15 @@ class _ChecklistRow extends StatelessWidget {
     required this.rowId,
     required this.title,
     required this.onTap,
+    this.hasReminder = false,
+    this.reservesReorderSpace = false,
   });
 
   final String rowId;
   final String title;
   final VoidCallback? onTap;
+  final bool hasReminder;
+  final bool reservesReorderSpace;
 
   @override
   Widget build(BuildContext context) {
@@ -472,26 +533,59 @@ class _ChecklistRow extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppLayout.cardRadius),
         onTap: onTap,
         child: Container(
           key: ValueKey<String>('library-row-surface-$rowId'),
           width: double.infinity,
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppLayout.cardRadius),
             border: Border.all(
               color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppLayout.cardPadding,
+              vertical: AppLayout.cardPadding,
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: reservesReorderSpace
+                        ? AppLayout.headerHitTarget
+                        : 0,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (hasReminder) ...[
+                        const SizedBox(width: AppLayout.space8),
+                        Icon(
+                          Icons.notifications_none_outlined,
+                          key: ValueKey<String>('library-reminder-$rowId'),
+                          size: AppLayout.compactIconSize,
+                          color: theme.colorScheme.onSurfaceVariant,
+                          semanticLabel: context.l10n.reminderHeading,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -509,7 +603,7 @@ class _EmptyLibrary extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(AppLayout.space32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -518,13 +612,13 @@ class _EmptyLibrary extends StatelessWidget {
               size: 56,
               color: theme.colorScheme.primary,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppLayout.space16),
             Text(
               context.l10n.createFirstChecklist,
               style: theme.textTheme.titleLarge,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppLayout.space8),
             Text(
               context.l10n.libraryEmptyBody,
               style: theme.textTheme.bodyMedium,

@@ -6,10 +6,8 @@ import 'package:path_provider/path_provider.dart';
 import '../models/checklist.dart';
 
 class ChecklistRepository {
-  ChecklistRepository._({
-    this.basePath,
-    List<Checklist>? inMemoryChecklists,
-  }) : _inMemoryChecklists = inMemoryChecklists;
+  ChecklistRepository._({this.basePath, List<Checklist>? inMemoryChecklists})
+    : _inMemoryChecklists = inMemoryChecklists;
 
   final String? basePath;
   List<Checklist>? _inMemoryChecklists;
@@ -55,9 +53,7 @@ class ChecklistRepository {
 
     final file = await _storageFile();
     await file.writeAsString(
-      jsonEncode(
-        checklists.map((checklist) => checklist.toJson()).toList(),
-      ),
+      jsonEncode(checklists.map((checklist) => checklist.toJson()).toList()),
     );
   }
 

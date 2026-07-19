@@ -1,0 +1,98 @@
+# AllCheck for Mac — App Store Connect Copy
+
+This is the copy-and-paste source for the Mac release of AllCheck 1.1 (build 5).
+
+## Core Fields
+
+- App Name: `AllCheck`
+- Subtitle: `Know when you are ready`
+- Primary Category: `Productivity`
+- Secondary Category: `Utilities`
+- Keywords: `checklist,routine,packing,ready,travel,work,email,preflight`
+- Copyright: `2026 Guolite`
+- Version: `1.1`
+- Build: `5`
+
+## URLs
+
+- Support URL: `https://gallantguo.com/allcheck/support/`
+- Privacy Policy URL: `https://gallantguo.com/allcheck/privacy/`
+
+Both URLs must be public before submission. The source pages are in
+`docs/release/web/`; replace the placeholder support email before publishing.
+
+## Description
+
+AllCheck turns the routines you repeat into reusable checklists with one clear answer: ready or not ready.
+
+Use it for the moments where a missed step matters:
+
+- Ready to leave home
+- Ready to board a flight
+- Ready to send an email
+- Ready to hand off a project
+
+Create a checklist once, run it whenever you need it, and see exactly what is left before you go. When every item is complete, AllCheck gives you a clear ready verdict.
+
+AllCheck is also available for iPhone. If you use the companion app on both your Mac and iPhone, checklist definitions can privately sync through iCloud. You can also use AllCheck entirely on one device. Current checklist runs, completion history, and reminders remain on the device where you use them.
+
+Schedule one-time or repeating reminders for the routines that matter. Review completion history to see when a checklist was finished and how often you have completed it. Share or duplicate a checklist when it is useful to start from an existing routine.
+
+Use AllCheck in English, Simplified Chinese, Japanese, or Korean.
+
+No in-app account. No ads. No analytics. No third-party tracking.
+
+## Promotional Text
+
+Now on iPhone and Mac: privately sync reusable checklists with iCloud, schedule reminders, and see completion history.
+
+## App Privacy
+
+Use these answers in the current App Privacy flow:
+
+- Data collected by the developer or third-party partners: `No`
+- Tracking: `No`
+- In-app accounts: `No`
+- Advertising: `No`
+- Analytics: `No`
+
+The app uses CloudKit’s private database only for the signed-in user’s optional
+checklist-definition sync. Apple documents that this database is private to the
+user and not visible in the developer portal. It is not developer or
+third-party data collection. Keep the public privacy policy’s iCloud wording
+published with the release.
+
+## Export Compliance
+
+The Mac app bundle declares `ITSAppUsesNonExemptEncryption = NO`. If App Store
+Connect asks about encryption, choose the option for encryption limited to the
+operating system; no extra export-compliance documentation is expected.
+
+## App Review Notes
+
+```text
+AllCheck is a local-first checklist app for macOS. It does not require an in-app account or sign-in.
+
+Suggested review path:
+
+1. Open any checklist from the library.
+2. Check items and confirm that the verdict changes from “Not ready” to “Ready”.
+3. Click the visible reset icon above the verdict bar.
+4. Confirm “Start over”.
+
+Private iCloud checklist sync is optional. Reviewers can use the app fully without being signed in to iCloud.
+```
+
+## Review Contact
+
+Fill these with your actual contact details in App Store Connect:
+
+- Contact name: `[your name]`
+- Contact email: `[your email]`
+- Contact phone: `[your phone number]`
+- Sign-in required: `No`
+
+## Age Rating
+
+Answer the questionnaire honestly. The app has no violence, sexual content,
+gambling, ads, user-generated social content, or unrestricted web browsing.

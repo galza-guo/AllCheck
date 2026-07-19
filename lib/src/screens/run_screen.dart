@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
@@ -8,6 +6,8 @@ import '../l10n.dart';
 import '../models/onboarding_progress.dart';
 import '../onboarding/onboarding_keys.dart';
 import '../shake_reset_controller.dart';
+import '../theme/app_layout.dart';
+import '../widgets/app_page.dart';
 import 'edit_screen.dart';
 
 class RunScreen extends StatefulWidget {
@@ -104,16 +104,24 @@ class _RunScreenState extends State<RunScreen>
     final theme = Theme.of(context);
     final isOnboardingActive = state.isOnboardingActive;
     final progress = state.progressFor(widget.checklistId);
+    final hasCheckedItems = progress > 0;
     final progressColor = checklist.isReady
         ? theme.colorScheme.tertiary
         : theme.colorScheme.primary;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: AllCheckAppBar(
         title: Text(checklist.title),
         actions: isOnboardingActive
             ? null
             : [
+                IconButton(
+                  key: const ValueKey<String>('completion-history-button'),
+                  icon: const Icon(Icons.history_rounded),
+                  tooltip: context.l10n.completionHistory,
+                  onPressed: () =>
+                      _showCompletionHistory(checklist.completionHistory),
+                ),
                 IconButton(
                   icon: const Icon(Icons.edit_outlined),
                   tooltip: context.l10n.edit,
@@ -132,14 +140,19 @@ class _RunScreenState extends State<RunScreen>
                 ),
               ],
       ),
-      body: Column(
+      body: Stack(
         children: [
-          Expanded(
-            child: SafeArea(
-              bottom: false,
+          SafeArea(
+            bottom: false,
+            child: AppContentFrame(
               child: ListView(
                 key: OnboardingKeys.runChecklistArea,
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                padding: const EdgeInsets.fromLTRB(
+                  AppLayout.gutter,
+                  AppLayout.space12,
+                  AppLayout.gutter,
+                  _RunVerdictFooter.listBottomPadding,
+                ),
                 children: [
                   for (
                     var index = 0;
@@ -178,46 +191,37 @@ class _RunScreenState extends State<RunScreen>
                         return row;
                       },
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppLayout.space16),
                   ],
                 ],
               ),
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  KeyedSubtree(
+          _RunVerdictFooter(
+            targetKey: OnboardingKeys.runVerdictBar,
+            verdictLabel: checklist.isReady
+                ? context.l10n.readyTo(checklist.actionLabel)
+                : context.l10n.notReadyTo(checklist.actionLabel),
+            emphasizedLabel: checklist.isReady
+                ? context.l10n.ready
+                : context.l10n.notReady,
+            progress: progress,
+            progressColor: progressColor,
+            progressBackgroundColor: theme.colorScheme.surfaceContainerHighest,
+            textStyle: theme.textTheme.titleMedium,
+            fadeColor: theme.scaffoldBackgroundColor,
+            onLongPress: _usesLongPressReset
+                ? () => _handleStartOver(checklist.id)
+                : null,
+            startOverAction: hasCheckedItems
+                ? KeyedSubtree(
                     key: OnboardingKeys.runResetButton,
                     child: _StartOverIconButton(
                       turns: _startOverTurns,
                       onPressed: () => _handleStartOver(checklist.id),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  _BottomLine(
-                    targetKey: OnboardingKeys.runVerdictBar,
-                    verdictLabel: checklist.isReady
-                        ? context.l10n.readyTo(checklist.actionLabel)
-                        : context.l10n.notReadyTo(checklist.actionLabel),
-                    emphasizedLabel: checklist.isReady
-                        ? context.l10n.ready
-                        : context.l10n.notReady,
-                    progress: progress,
-                    progressColor: progressColor,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    textStyle: theme.textTheme.headlineSmall,
-                    onLongPress: _usesLongPressReset
-                        ? () => _handleStartOver(checklist.id)
-                        : null,
-                  ),
-                ],
-              ),
-            ),
+                  )
+                : null,
           ),
         ],
       ),
@@ -256,8 +260,12 @@ class _RunScreenState extends State<RunScreen>
       return;
     }
 
-    _isHandlingStartOver = true;
     final state = AppScope.of(context);
+    if (state.progressFor(checklistId) == 0) {
+      return;
+    }
+
+    _isHandlingStartOver = true;
     final shouldSkipConfirmation =
         state.isOnboardingActive &&
         state.onboardingStep == OnboardingStep.resetChecklist &&
@@ -297,30 +305,116 @@ class _RunScreenState extends State<RunScreen>
         final theme = Theme.of(sheetContext);
 
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.startOverChecklistQuestion,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+          child: AppSheetFrame(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppLayout.space24,
+                AppLayout.space8,
+                AppLayout.space24,
+                AppLayout.space24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.startOverChecklistQuestion,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: () => Navigator.of(sheetContext).pop(true),
-                  child: Text(l10n.startOver),
-                ),
-                const SizedBox(height: 10),
-                TextButton(
-                  onPressed: () => Navigator.of(sheetContext).pop(false),
-                  child: Text(l10n.cancel),
-                ),
-              ],
+                  const SizedBox(height: AppLayout.space20),
+                  FilledButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(true),
+                    child: Text(l10n.startOver),
+                  ),
+                  const SizedBox(height: AppLayout.space12),
+                  TextButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(false),
+                    child: Text(l10n.cancel),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showCompletionHistory(List<DateTime> completionHistory) {
+    return showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final l10n = sheetContext.l10n;
+        final theme = Theme.of(sheetContext);
+        final materialL10n = MaterialLocalizations.of(sheetContext);
+        final newestFirst = completionHistory.reversed.toList();
+
+        return SafeArea(
+          child: AppSheetFrame(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppLayout.space24,
+                AppLayout.space8,
+                AppLayout.space24,
+                AppLayout.space24,
+              ),
+              child: Column(
+                key: const ValueKey<String>('completion-history-sheet'),
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.completionHistory,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: AppLayout.space8),
+                  Text(
+                    l10n.completionCount(completionHistory.length),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: AppLayout.space16),
+                  if (newestFirst.isEmpty)
+                    Text(
+                      l10n.noCompletionsYet,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyLarge,
+                    )
+                  else
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: newestFirst.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final completedAt = newestFirst[index].toLocal();
+                          final date = materialL10n.formatFullDate(completedAt);
+                          final time = materialL10n.formatTimeOfDay(
+                            TimeOfDay.fromDateTime(completedAt),
+                          );
+                          return ListTile(
+                            key: ValueKey<String>(
+                              'completion-history-item-$index',
+                            ),
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.check_circle_outline),
+                            title: Text(date),
+                            trailing: Text(time),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         );
@@ -341,20 +435,24 @@ class _StartOverIconButton extends StatelessWidget {
 
     return Tooltip(
       message: context.l10n.restartTooltip,
-      child: InkResponse(
-        key: const ValueKey<String>('run-start-over-button'),
-        onTap: onPressed,
-        radius: 28,
-        splashFactory: InkRipple.splashFactory,
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: RotationTransition(
-            key: const ValueKey<String>('run-start-over-icon'),
-            turns: turns,
-            child: Icon(
-              Icons.autorenew_rounded,
-              size: 24,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
+      child: SizedBox.square(
+        dimension: AppLayout.headerHitTarget,
+        child: InkResponse(
+          key: const ValueKey<String>('run-start-over-button'),
+          onTap: onPressed,
+          radius: AppLayout.headerHitTarget / 2,
+          containedInkWell: true,
+          customBorder: const CircleBorder(),
+          splashFactory: InkRipple.splashFactory,
+          child: Center(
+            child: RotationTransition(
+              key: const ValueKey<String>('run-start-over-icon'),
+              turns: turns,
+              child: Icon(
+                Icons.autorenew_rounded,
+                size: AppLayout.space24,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
+              ),
             ),
           ),
         ),
@@ -459,7 +557,10 @@ class _ChecklistItemRowState extends State<_ChecklistItemRow>
         hoverColor: Colors.transparent,
         onTap: widget.onToggle == null ? null : _handleToggle,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppLayout.cardPadding,
+            vertical: AppLayout.space16,
+          ),
           child: Row(
             children: [
               IgnorePointer(
@@ -479,7 +580,7 @@ class _ChecklistItemRowState extends State<_ChecklistItemRow>
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppLayout.space12),
               Expanded(
                 child: AnimatedBuilder(
                   animation: Listenable.merge([
@@ -566,7 +667,7 @@ class _AnimatedChecklistLabel extends StatelessWidget {
                     height: 1.5,
                     decoration: BoxDecoration(
                       color: strikeColor.withValues(alpha: 0.72),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(AppLayout.pillRadius),
                     ),
                   ),
                 ),
@@ -575,6 +676,82 @@ class _AnimatedChecklistLabel extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _RunVerdictFooter extends StatelessWidget {
+  const _RunVerdictFooter({
+    this.targetKey,
+    required this.verdictLabel,
+    required this.emphasizedLabel,
+    required this.progress,
+    required this.progressColor,
+    required this.progressBackgroundColor,
+    required this.textStyle,
+    required this.fadeColor,
+    this.onLongPress,
+    this.startOverAction,
+  });
+
+  static const listBottomPadding = 192.0;
+
+  final Key? targetKey;
+  final String verdictLabel;
+  final String emphasizedLabel;
+  final double progress;
+  final Color progressColor;
+  final Color progressBackgroundColor;
+  final TextStyle? textStyle;
+  final Color fadeColor;
+  final Future<void> Function()? onLongPress;
+  final Widget? startOverAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: DecoratedBox(
+        key: const ValueKey<String>('run-verdict-fade'),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              fadeColor.withValues(alpha: 0),
+              fadeColor.withValues(alpha: 0.82),
+              fadeColor,
+            ],
+            stops: const [0, 0.46, 0.78],
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: AppContentFrame(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppLayout.gutter,
+                AppLayout.space32 + AppLayout.space16,
+                AppLayout.gutter,
+                AppLayout.space24,
+              ),
+              child: _BottomLine(
+                targetKey: targetKey,
+                verdictLabel: verdictLabel,
+                emphasizedLabel: emphasizedLabel,
+                progress: progress,
+                progressColor: progressColor,
+                backgroundColor: progressBackgroundColor,
+                textStyle: textStyle,
+                onLongPress: onLongPress,
+                trailingAction: startOverAction,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -589,6 +766,7 @@ class _BottomLine extends StatelessWidget {
     required this.backgroundColor,
     required this.textStyle,
     this.onLongPress,
+    this.trailingAction,
   });
 
   final Key? targetKey;
@@ -599,6 +777,7 @@ class _BottomLine extends StatelessWidget {
   final Color backgroundColor;
   final TextStyle? textStyle;
   final Future<void> Function()? onLongPress;
+  final Widget? trailingAction;
 
   @override
   Widget build(BuildContext context) {
@@ -618,56 +797,49 @@ class _BottomLine extends StatelessWidget {
       ],
     );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final maxWidth = math.min(constraints.maxWidth, 340.0);
-        final painter = TextPainter(
-          text: verdictSpan,
-          textAlign: TextAlign.center,
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-          maxLines: 2,
-        )..layout(maxWidth: maxWidth);
-        final verdictWidth = painter.width.clamp(140.0, maxWidth);
-
-        return Center(
-          child: KeyedSubtree(
-            key: targetKey,
-            child: GestureDetector(
-              key: const ValueKey<String>('run-hidden-reset-area'),
-              behavior: HitTestBehavior.opaque,
-              onLongPress: onLongPress,
+    return KeyedSubtree(
+      key: targetKey,
+      child: GestureDetector(
+        key: const ValueKey<String>('run-hidden-reset-area'),
+        behavior: HitTestBehavior.opaque,
+        onLongPress: onLongPress,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              key: const ValueKey<String>('run-verdict-row'),
+              children: [
+                Expanded(
+                  child: Text.rich(
+                    verdictSpan,
+                    key: const ValueKey<String>('run-verdict'),
+                    textAlign: TextAlign.start,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (trailingAction != null) ...[
+                  const SizedBox(width: AppLayout.space12),
+                  trailingAction!,
+                ],
+              ],
+            ),
+            const SizedBox(height: AppLayout.space12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppLayout.pillRadius),
               child: SizedBox(
-                width: verdictWidth,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text.rich(
-                      verdictSpan,
-                      key: const ValueKey<String>('run-verdict'),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: SizedBox(
-                        height: 8,
-                        child: LinearProgressIndicator(
-                          value: progress,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            progressColor,
-                          ),
-                          backgroundColor: backgroundColor,
-                        ),
-                      ),
-                    ),
-                  ],
+                height: 8,
+                width: double.infinity,
+                child: LinearProgressIndicator(
+                  value: progress,
+                  valueColor: AlwaysStoppedAnimation<Color>(progressColor),
+                  backgroundColor: backgroundColor,
                 ),
               ),
             ),
-          ),
-        );
-      },
+          ],
+        ),
+      ),
     );
   }
 }

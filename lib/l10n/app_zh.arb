@@ -28,7 +28,72 @@
   "createFirstChecklist": "创建你的第一份清单",
   "libraryEmptyBody": "把重复动作做成清单，检查完就走，心里更有底。",
   "addAtLeastOneItem": "至少添加一项。",
+  "reminderHeading": "提醒",
+  "remindersHeading": "提醒",
+  "remindMe": "提醒我",
+  "reminderNumber": "提醒 {number}",
+  "@reminderNumber": {
+    "placeholders": {
+      "number": {"type": "int"}
+    }
+  },
+  "addAnotherReminder": "再添加一个提醒",
+  "addReminder": "添加提醒",
+  "removeReminder": "移除提醒",
+  "deleteReminder": "删除提醒",
+  "monthlyReminderSummary": "每月 {day} 日",
+  "@monthlyReminderSummary": {
+    "placeholders": {
+      "day": {"type": "int"}
+    }
+  },
+  "yearlyReminderSummary": "每年 {date}",
+  "@yearlyReminderSummary": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "repeatLabel": "重复",
+  "repeatNever": "一次",
+  "repeatDaily": "每天",
+  "repeatWeekly": "每周",
+  "repeatMonthly": "每月",
+  "repeatYearly": "每年",
+  "chooseDate": "选择日期",
+  "chooseTime": "选择时间",
+  "dayLabel": "日期",
+  "monthLabel": "月份",
+  "weekdayMondayShort": "一",
+  "weekdayTuesdayShort": "二",
+  "weekdayWednesdayShort": "三",
+  "weekdayThursdayShort": "四",
+  "weekdayFridayShort": "五",
+  "weekdaySaturdayShort": "六",
+  "weekdaySundayShort": "日",
+  "reminderMustBeFuture": "单次提醒需要选择未来的日期和时间。",
+  "reminderPermissionTitle": "通知尚未开启",
+  "reminderPermissionBody": "提醒已保存，但需要先在系统设置中允许通知，妥妥单才能通知你。在 Android 上，可能还需要允许精确闹钟。",
+  "ok": "好",
   "checklistDuplicated": "已复制清单",
+  "progressLabel": "已勾选 {checked} / {total}",
+  "@progressLabel": {
+    "placeholders": {
+      "checked": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "completionHistory": "完成记录",
+  "completionCount": "已完成 {count} 次",
+  "@completionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noCompletionsYet": "还没有完成记录。",
+  "stateUntouched": "未开始",
+  "stateInProgress": "进行中",
   "settings": "设置",
   "settingsPreferences": "偏好",
   "settingsLanguage": "语言",
@@ -36,11 +101,24 @@
   "settingsLanguageSystem": "跟随系统",
   "settingsLanguageEnglish": "English",
   "settingsLanguageChinese": "中文",
+  "settingsLanguageJapanese": "日本語",
+  "settingsLanguageKorean": "한국어",
   "settingsResetBehavior": "重置方式",
   "settingsResetBehaviorDescription": "自动模式会在支持的手机上使用摇一摇，其他设备上改为长按。",
   "settingsResetBehaviorAutomatic": "自动",
   "settingsResetBehaviorShake": "摇一摇",
   "settingsResetBehaviorLongPress": "长按",
+  "settingsICloud": "iCloud",
+  "settingsICloudSync": "清单同步",
+  "settingsICloudWaiting": "等待同步",
+  "settingsICloudSyncing": "正在同步…",
+  "settingsICloudUpToDate": "已同步",
+  "settingsICloudTryAgain": "点按重试",
+  "settingsICloudSignIn": "请登录 iCloud",
+  "settingsICloudRestricted": "使用受限",
+  "settingsICloudTemporarilyUnavailable": "暂时不可用",
+  "settingsICloudUnsupported": "不支持",
+  "settingsICloudUnavailable": "不可用",
   "settingsOnboarding": "引导",
   "settingsReplayOnboarding": "重走引导",
   "settingsReplayOnboardingDescription": "再跟着示例清单走一遍。",
@@ -53,12 +131,16 @@
   "settingsPrivacyPolicyDescription": "查看妥妥单如何处理数据和权限。",
   "settingsSupport": "支持",
   "settingsSupportDescription": "排查问题时，建议一并提供的信息。",
+  "settingsMoreProjects": "更多作品",
+  "moreProjectsTitle": "更多作品",
+  "moreProjectsOpenProject": "打开作品",
   "settingsVersion": "版本",
-  "settingsStoredLocally": "所有内容都只保存在这台设备上。",
-  "privacyPolicyStoredLocally": "所有清单数据都只保存在这台设备上。",
+  "settingsStoredLocally": "清单内容通过你的私有 iCloud 空间同步；执行进度、完成记录和提醒保留在这台设备上。",
+  "privacyPolicyStoredLocally": "清单内容通过你的私有 iCloud 空间同步；当前执行进度、完成记录和提醒保留在这台设备上。",
   "privacyPolicyNoAccounts": "妥妥单不需要账号，也不会收集登录信息。",
   "privacyPolicyNoTracking": "妥妥单不包含广告、分析或第三方追踪。",
   "privacyPolicyMotion": "动作权限只用于在支持的 iPhone 上启用可选的摇一摇重置。",
+  "privacyPolicyNotifications": "通知权限只用于你主动设置的清单提醒。",
   "privacyPolicySharing": "只有在你主动点“分享”时，内容才会通过系统分享面板离开应用。",
   "supportVersionContext": "如果哪里不对劲，请附上应用版本号和你当时正在做什么。",
   "supportChecklistContext": "说明你打开的是哪份清单，以及卡在了哪一步。",
@@ -95,5 +177,36 @@
     "placeholders": {
       "action": {}
     }
-  }
+  },
+  "requiredField": "必填项",
+  "duplicateChecklistTitle": "{title} 副本",
+  "@duplicateChecklistTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderChannelName": "清单提醒",
+  "reminderChannelDescription": "提醒你打开并完成特定清单。",
+  "starterLeaveHomeTitle": "出门前",
+  "starterLeaveHomeAction": "出门",
+  "starterLeaveHomeKeys": "钥匙",
+  "starterLeaveHomeWallet": "钱包",
+  "starterLeaveHomePhone": "手机",
+  "starterLeaveHomeHeadphones": "耳机",
+  "starterSendEmailTitle": "发送邮件",
+  "starterSendEmailAction": "发送邮件",
+  "starterSendEmailSenderMailbox": "发件邮箱",
+  "starterSendEmailRecipient": "收件人",
+  "starterSendEmailCcAndBcc": "抄送和密送",
+  "starterSendEmailSubjectLine": "主题",
+  "starterSendEmailAttachment": "附件",
+  "starterSendDocumentTitle": "发送文件",
+  "starterSendDocumentAction": "发送文件",
+  "starterSendDocumentCorrectFileName": "文件名正确",
+  "starterSendDocumentHeaderAndPageNumber": "页眉和页码",
+  "starterSendDocumentCommentsRemoved": "已删除批注",
+  "starterSendDocumentFootnotesReviewed": "已检查脚注",
+  "starterSendDocumentFontChecked": "已检查字体"
 }

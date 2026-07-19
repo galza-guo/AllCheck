@@ -33,8 +33,7 @@ class ShakeResetController {
     DateTime? timestamp,
   }) {
     final now = timestamp ?? DateTime.now();
-    if (_lastTriggerAt != null &&
-        now.difference(_lastTriggerAt!) < cooldown) {
+    if (_lastTriggerAt != null && now.difference(_lastTriggerAt!) < cooldown) {
       return false;
     }
 
@@ -75,9 +74,7 @@ bool platformSupportsShakeDetection() {
   };
 }
 
-Stream<void> createShakeResetStream({
-  ShakeResetController? detector,
-}) {
+Stream<void> createShakeResetStream({ShakeResetController? detector}) {
   final resolvedDetector = detector ?? ShakeResetController();
 
   return userAccelerometerEventStream(

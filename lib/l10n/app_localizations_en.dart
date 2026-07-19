@@ -94,7 +94,136 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addAtLeastOneItem => 'Add at least one item.';
 
   @override
+  String get reminderHeading => 'Reminder';
+
+  @override
+  String get remindersHeading => 'Reminders';
+
+  @override
+  String get remindMe => 'Remind me';
+
+  @override
+  String reminderNumber(int number) {
+    return 'Reminder $number';
+  }
+
+  @override
+  String get addAnotherReminder => 'Add another reminder';
+
+  @override
+  String get addReminder => 'Add a reminder';
+
+  @override
+  String get removeReminder => 'Remove reminder';
+
+  @override
+  String get deleteReminder => 'Delete reminder';
+
+  @override
+  String monthlyReminderSummary(int day) {
+    return 'Monthly on $day';
+  }
+
+  @override
+  String yearlyReminderSummary(String date) {
+    return 'Yearly on $date';
+  }
+
+  @override
+  String get repeatLabel => 'Repeat';
+
+  @override
+  String get repeatNever => 'One-off';
+
+  @override
+  String get repeatDaily => 'Every day';
+
+  @override
+  String get repeatWeekly => 'Weekly';
+
+  @override
+  String get repeatMonthly => 'Monthly';
+
+  @override
+  String get repeatYearly => 'Yearly';
+
+  @override
+  String get chooseDate => 'Choose date';
+
+  @override
+  String get chooseTime => 'Choose time';
+
+  @override
+  String get dayLabel => 'Day';
+
+  @override
+  String get monthLabel => 'Month';
+
+  @override
+  String get weekdayMondayShort => 'Mo';
+
+  @override
+  String get weekdayTuesdayShort => 'Tu';
+
+  @override
+  String get weekdayWednesdayShort => 'We';
+
+  @override
+  String get weekdayThursdayShort => 'Th';
+
+  @override
+  String get weekdayFridayShort => 'Fr';
+
+  @override
+  String get weekdaySaturdayShort => 'Sa';
+
+  @override
+  String get weekdaySundayShort => 'Su';
+
+  @override
+  String get reminderMustBeFuture =>
+      'One-time reminders need a future date and time.';
+
+  @override
+  String get reminderPermissionTitle => 'Notifications are off';
+
+  @override
+  String get reminderPermissionBody =>
+      'The reminder was saved, but AllCheck cannot notify you until notifications are allowed in system settings. On Android, exact alarms may also need permission.';
+
+  @override
+  String get ok => 'OK';
+
+  @override
   String get checklistDuplicated => 'Checklist duplicated';
+
+  @override
+  String progressLabel(int checked, int total) {
+    return '$checked of $total checked';
+  }
+
+  @override
+  String get completionHistory => 'Completion history';
+
+  @override
+  String completionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Completed $count times',
+      one: 'Completed once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noCompletionsYet => 'No completions yet.';
+
+  @override
+  String get stateUntouched => 'Untouched';
+
+  @override
+  String get stateInProgress => 'In progress';
 
   @override
   String get settings => 'Settings';
@@ -119,6 +248,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLanguageChinese => '中文';
 
   @override
+  String get settingsLanguageJapanese => '日本語';
+
+  @override
+  String get settingsLanguageKorean => '한국어';
+
+  @override
   String get settingsResetBehavior => 'Reset behavior';
 
   @override
@@ -133,6 +268,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsResetBehaviorLongPress => 'Long press';
+
+  @override
+  String get settingsICloud => 'iCloud';
+
+  @override
+  String get settingsICloudSync => 'Checklist sync';
+
+  @override
+  String get settingsICloudWaiting => 'Waiting';
+
+  @override
+  String get settingsICloudSyncing => 'Syncing…';
+
+  @override
+  String get settingsICloudUpToDate => 'Up to date';
+
+  @override
+  String get settingsICloudTryAgain => 'Tap to try again';
+
+  @override
+  String get settingsICloudSignIn => 'Sign in to iCloud';
+
+  @override
+  String get settingsICloudRestricted => 'Restricted';
+
+  @override
+  String get settingsICloudTemporarilyUnavailable => 'Temporarily unavailable';
+
+  @override
+  String get settingsICloudUnsupported => 'Not supported';
+
+  @override
+  String get settingsICloudUnavailable => 'Unavailable';
 
   @override
   String get settingsOnboarding => 'Onboarding';
@@ -176,15 +344,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'Troubleshooting and what to include when you ask for help.';
 
   @override
+  String get settingsMoreProjects => 'More by Me';
+
+  @override
+  String get moreProjectsTitle => 'More by Me';
+
+  @override
+  String get moreProjectsOpenProject => 'Open project';
+
+  @override
   String get settingsVersion => 'Version';
 
   @override
   String get settingsStoredLocally =>
-      'Everything is stored locally on this device.';
+      'Checklist definitions sync through your private iCloud storage. Runs, history, and reminders stay on this device.';
 
   @override
   String get privacyPolicyStoredLocally =>
-      'All checklist data is stored only on this device.';
+      'Checklist definitions sync through your private iCloud storage. Current runs, completion history, and reminders remain on this device.';
 
   @override
   String get privacyPolicyNoAccounts =>
@@ -197,6 +374,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get privacyPolicyMotion =>
       'Motion access is used only for the optional shake-to-reset gesture on supported iPhones.';
+
+  @override
+  String get privacyPolicyNotifications =>
+      'Notification access is used only for checklist reminders you choose to schedule.';
 
   @override
   String get privacyPolicySharing =>
@@ -291,4 +472,79 @@ class AppLocalizationsEn extends AppLocalizations {
   String notReadyTo(Object action) {
     return 'Not ready to $action';
   }
+
+  @override
+  String get requiredField => 'Required';
+
+  @override
+  String duplicateChecklistTitle(String title) {
+    return '$title Copy';
+  }
+
+  @override
+  String get reminderChannelName => 'Checklist reminders';
+
+  @override
+  String get reminderChannelDescription =>
+      'Reminders to open and complete a specific checklist.';
+
+  @override
+  String get starterLeaveHomeTitle => 'Leave Home';
+
+  @override
+  String get starterLeaveHomeAction => 'leave home';
+
+  @override
+  String get starterLeaveHomeKeys => 'Keys';
+
+  @override
+  String get starterLeaveHomeWallet => 'Wallet';
+
+  @override
+  String get starterLeaveHomePhone => 'Phone';
+
+  @override
+  String get starterLeaveHomeHeadphones => 'Headphones';
+
+  @override
+  String get starterSendEmailTitle => 'Send Email';
+
+  @override
+  String get starterSendEmailAction => 'send email';
+
+  @override
+  String get starterSendEmailSenderMailbox => 'Sender mailbox';
+
+  @override
+  String get starterSendEmailRecipient => 'Recipient';
+
+  @override
+  String get starterSendEmailCcAndBcc => 'CC and BCC';
+
+  @override
+  String get starterSendEmailSubjectLine => 'Subject line';
+
+  @override
+  String get starterSendEmailAttachment => 'Attachment';
+
+  @override
+  String get starterSendDocumentTitle => 'Send Document';
+
+  @override
+  String get starterSendDocumentAction => 'send document';
+
+  @override
+  String get starterSendDocumentCorrectFileName => 'Correct file name';
+
+  @override
+  String get starterSendDocumentHeaderAndPageNumber => 'Header and page number';
+
+  @override
+  String get starterSendDocumentCommentsRemoved => 'Comments removed';
+
+  @override
+  String get starterSendDocumentFootnotesReviewed => 'Footnotes reviewed';
+
+  @override
+  String get starterSendDocumentFontChecked => 'Font checked';
 }

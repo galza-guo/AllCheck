@@ -6,6 +6,7 @@ import 'package:checklist/src/data/checklist_repository.dart';
 import 'package:checklist/src/data/starter_checklists.dart';
 import 'package:checklist/src/models/checklist.dart';
 import 'package:checklist/src/models/checklist_item.dart';
+import 'package:checklist/src/models/checklist_reminder.dart';
 import 'package:checklist/src/models/onboarding_progress.dart';
 import 'package:checklist/src/models/checklist_run.dart';
 import 'package:checklist/src/onboarding/onboarding_keys.dart';
@@ -13,6 +14,7 @@ import 'package:checklist/src/screens/edit_screen.dart';
 import 'package:checklist/src/screens/library_screen.dart';
 import 'package:checklist/src/screens/run_screen.dart';
 import 'package:checklist/src/state/app_state.dart';
+import 'package:checklist/src/theme/app_layout.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,7 +69,10 @@ void main() {
   testWidgets('shows only checklist names on the library screen', (
     tester,
   ) async {
-    final checklist = _checklist(id: 'leave-home', title: 'Leave Home');
+    final checklist = _checklist(
+      id: 'leave-home',
+      title: 'Leave Home',
+    ).copyWith(completionHistory: [DateTime(2026, 7, 19, 9)]);
 
     await tester.pumpWidget(
       ChecklistApp(appState: AppState.initialForTesting([checklist])),
@@ -81,6 +86,7 @@ void main() {
       50,
     );
     expect(find.text('Leave Home'), findsOneWidget);
+    expect(find.text('Completed once'), findsNothing);
     expect(
       tester.widget<Text>(find.text('Leave Home')).textAlign,
       TextAlign.center,
@@ -93,7 +99,7 @@ void main() {
             ),
           )
           .width,
-      greaterThan(700),
+      AppLayout.maxContentWidth,
     );
     expect(find.text('1 of 2 checked'), findsNothing);
     expect(find.text('Not ready to leave home'), findsNothing);
@@ -110,78 +116,194 @@ void main() {
     );
   });
 
-  testWidgets(
-    'supports swipe actions and long-press reordering in the library',
-    (tester) async {
-      final state = AppState.initialForTesting([
-        Checklist(
-          id: 'first',
-          title: 'Leave Home',
-          actionLabel: 'leave home',
-          items: const [ChecklistItem(id: 'keys', label: 'Keys')],
-          run: ChecklistRun(
-            checkedItemIds: const <String>{},
-            updatedAt: DateTime(2026, 3, 16),
-          ),
+  testWidgets('aligns header glyphs with the content guide', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(407, 652);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ChecklistApp(
+        appState: AppState.initialForTesting([
+          _checklist(id: 'leave-home', title: 'Leave Home'),
+        ]),
+      ),
+    );
+
+    final cardRect = tester.getRect(
+      find.byKey(const ValueKey<String>('library-row-surface-leave-home')),
+    );
+    final settingsRect = tester.getRect(find.byIcon(Icons.settings_outlined));
+    final settingsButtonRect = tester.getRect(
+      find.widgetWithIcon(IconButton, Icons.settings_outlined),
+    );
+    final logoCenter = tester.getCenter(
+      find.byKey(const ValueKey<String>('app-bar-logo')),
+    );
+
+    expect(settingsRect.right, closeTo(cardRect.right, 0.01));
+    expect(settingsButtonRect.size, const Size.square(48));
+    expect(settingsButtonRect.right, greaterThan(cardRect.right));
+    expect(logoCenter.dx, closeTo(407 / 2, 0.01));
+  });
+
+  testWidgets('centers and caps content on a wide window', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(900, 700);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ChecklistApp(
+        appState: AppState.initialForTesting([
+          _checklist(id: 'leave-home', title: 'Leave Home'),
+        ]),
+      ),
+    );
+
+    final cardRect = tester.getRect(
+      find.byKey(const ValueKey<String>('library-row-surface-leave-home')),
+    );
+    final settingsRect = tester.getRect(find.byIcon(Icons.settings_outlined));
+
+    expect(cardRect.width, AppLayout.maxContentWidth);
+    expect(cardRect.center.dx, 450);
+    expect(settingsRect.right, closeTo(cardRect.right, 0.01));
+  });
+
+  testWidgets('shows a bell only beside checklists with active reminders', (
+    tester,
+  ) async {
+    final remindedChecklist = _checklist(id: 'reminded', title: 'Leave Home')
+        .copyWith(
+          reminders: [
+            ChecklistReminder(
+              id: 'morning',
+              scheduledAt: DateTime.now().add(const Duration(days: 1)),
+            ),
+          ],
+        );
+    final plainChecklist = _checklist(id: 'plain', title: 'Send Email');
+    final pausedChecklist = _checklist(id: 'paused', title: 'Water Plants')
+        .copyWith(
+          reminders: [
+            ChecklistReminder(
+              id: 'evening',
+              scheduledAt: DateTime.now().add(const Duration(days: 1)),
+              isEnabled: false,
+            ),
+          ],
+        );
+
+    await tester.pumpWidget(
+      ChecklistApp(
+        appState: AppState.initialForTesting([
+          remindedChecklist,
+          plainChecklist,
+          pausedChecklist,
+        ]),
+      ),
+    );
+
+    expect(
+      find.byKey(const ValueKey<String>('library-reminder-reminded')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('library-reminder-plain')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('library-reminder-paused')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('supports swipe actions plus handle and long-press reordering', (
+    tester,
+  ) async {
+    final state = AppState.initialForTesting([
+      Checklist(
+        id: 'first',
+        title: 'Leave Home',
+        actionLabel: 'leave home',
+        items: const [ChecklistItem(id: 'keys', label: 'Keys')],
+        run: ChecklistRun(
+          checkedItemIds: const <String>{},
+          updatedAt: DateTime(2026, 3, 16),
         ),
-        Checklist(
-          id: 'second',
-          title: 'Send Email',
-          actionLabel: 'send email',
-          items: const [ChecklistItem(id: 'subject', label: 'Subject')],
-          run: ChecklistRun(
-            checkedItemIds: const <String>{},
-            updatedAt: DateTime(2026, 3, 16),
-          ),
+      ),
+      Checklist(
+        id: 'second',
+        title: 'Send Email',
+        actionLabel: 'send email',
+        items: const [ChecklistItem(id: 'subject', label: 'Subject')],
+        run: ChecklistRun(
+          checkedItemIds: const <String>{},
+          updatedAt: DateTime(2026, 3, 16),
         ),
-      ]);
+      ),
+    ]);
 
-      await tester.pumpWidget(ChecklistApp(appState: state));
+    await tester.pumpWidget(ChecklistApp(appState: state));
 
-      await tester.drag(
-        find.byKey(const ValueKey<String>('library-row-first')),
-        const Offset(260, 0),
-      );
-      await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const ValueKey<String>('library-row-first')),
+      const Offset(260, 0),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('Duplicate'), findsOneWidget);
-      expect(find.byIcon(Icons.copy_rounded), findsNothing);
-      await tester.tap(find.text('Duplicate'));
-      await tester.pumpAndSettle();
-      expect(state.checklists, hasLength(3));
+    expect(find.text('Duplicate'), findsOneWidget);
+    expect(find.byIcon(Icons.copy_rounded), findsNothing);
+    await tester.tap(find.text('Duplicate'));
+    await tester.pumpAndSettle();
+    expect(state.checklists, hasLength(3));
 
-      await tester.drag(
-        find.byKey(const ValueKey<String>('library-row-second')),
-        const Offset(-260, 0),
-      );
-      await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const ValueKey<String>('library-row-second')),
+      const Offset(-260, 0),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('Delete'), findsOneWidget);
-      expect(find.byIcon(Icons.delete_outline), findsNothing);
-      await tester.tap(find.text('Delete'));
-      await tester.pumpAndSettle();
-      expect(find.text('Delete checklist?'), findsOneWidget);
-      await tester.tap(find.text('Delete'));
-      await tester.pumpAndSettle();
-      expect(
-        state.checklists.map((checklist) => checklist.title),
-        isNot(contains('Send Email')),
-      );
+    expect(find.text('Delete'), findsOneWidget);
+    expect(find.byIcon(Icons.delete_outline), findsNothing);
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete checklist?'), findsOneWidget);
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(
+      state.checklists.map((checklist) => checklist.title),
+      isNot(contains('Send Email')),
+    );
 
-      final gesture = await tester.startGesture(
-        tester.getCenter(
-          find.byKey(const ValueKey<String>('library-row-first')),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 600));
-      await gesture.moveBy(const Offset(0, 180));
-      await tester.pump(const Duration(milliseconds: 300));
-      await gesture.up();
-      await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('library-drag-first')),
+        matching: find.byIcon(Icons.reorder),
+      ),
+      findsOneWidget,
+    );
 
-      expect(state.checklists.last.title, 'Leave Home');
-    },
-  );
+    await tester.drag(
+      find.byKey(const ValueKey<String>('library-drag-first')),
+      const Offset(0, 180),
+    );
+    await tester.pumpAndSettle();
+
+    expect(state.checklists.last.title, 'Leave Home');
+
+    final longPressGesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey<String>('library-row-first'))),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await longPressGesture.moveBy(const Offset(0, -180));
+    await tester.pump(const Duration(milliseconds: 300));
+    await longPressGesture.up();
+    await tester.pumpAndSettle();
+
+    expect(state.checklists.first.title, 'Leave Home');
+  });
 
   testWidgets(
     'uses the guided onboarding library state when onboarding is active',

@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'onboarding_progress.dart';
 
-enum AppLocaleMode { system, english, chinese }
+enum AppLocaleMode { system, english, chinese, japanese, korean }
 
 enum HiddenResetMode { auto, shake, longPress }
 
@@ -22,6 +22,8 @@ class AppPreferences {
       AppLocaleMode.system => null,
       AppLocaleMode.english => const Locale('en'),
       AppLocaleMode.chinese => const Locale('zh'),
+      AppLocaleMode.japanese => const Locale('ja'),
+      AppLocaleMode.korean => const Locale('ko'),
     };
   }
 
@@ -46,7 +48,8 @@ class AppPreferences {
   factory AppPreferences.fromJson(Map<String, dynamic> json) {
     return AppPreferences(
       onboardingProgress: OnboardingProgress.fromJson(json),
-      localeMode: _localeModeFromName(json['localeMode']) ?? AppLocaleMode.system,
+      localeMode:
+          _localeModeFromName(json['localeMode']) ?? AppLocaleMode.system,
       hiddenResetMode:
           _hiddenResetModeFromName(json['hiddenResetMode']) ??
           HiddenResetMode.auto,

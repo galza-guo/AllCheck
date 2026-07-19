@@ -6,23 +6,26 @@ import 'package:checklist/src/models/onboarding_progress.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('loads legacy onboarding json and defaults new settings fields', () async {
-    final tempDir = await Directory.systemTemp.createTemp('app_prefs_test_');
-    addTearDown(() => tempDir.delete(recursive: true));
+  test(
+    'loads legacy onboarding json and defaults new settings fields',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp('app_prefs_test_');
+      addTearDown(() => tempDir.delete(recursive: true));
 
-    final file = File('${tempDir.path}/app_preferences.json');
-    await file.writeAsString('''
+      final file = File('${tempDir.path}/app_preferences.json');
+      await file.writeAsString('''
 {"hasSeenOnboarding":true,"step":"complete","hasShownLibraryPrompt":true}
 ''');
 
-    final repository = AppPreferencesRepository.forTesting(tempDir.path);
+      final repository = AppPreferencesRepository.forTesting(tempDir.path);
 
-    final loaded = await repository.loadPreferences();
+      final loaded = await repository.loadPreferences();
 
-    expect(loaded.onboardingProgress, OnboardingProgress.completed);
-    expect(loaded.localeMode, AppLocaleMode.system);
-    expect(loaded.hiddenResetMode, HiddenResetMode.auto);
-  });
+      expect(loaded.onboardingProgress, OnboardingProgress.completed);
+      expect(loaded.localeMode, AppLocaleMode.system);
+      expect(loaded.hiddenResetMode, HiddenResetMode.auto);
+    },
+  );
 
   test(
     'defaults invalid optional settings independently without wiping onboarding progress',

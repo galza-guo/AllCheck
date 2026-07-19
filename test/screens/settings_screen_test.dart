@@ -1,5 +1,6 @@
 import 'package:checklist/src/about/app_metadata.dart';
 import 'package:checklist/src/about/external_links.dart';
+import 'package:checklist/src/about/more_projects_screen.dart';
 import 'package:checklist/src/app.dart';
 import 'package:checklist/src/data/starter_checklists.dart';
 import 'package:checklist/src/models/app_settings.dart';
@@ -30,9 +31,7 @@ void main() {
     expect(find.byIcon(Icons.settings_outlined), findsNothing);
 
     await tester.pumpWidget(
-      ChecklistApp(
-        appState: AppState.initialForTesting(starterChecklists()),
-      ),
+      ChecklistApp(appState: AppState.initialForTesting(starterChecklists())),
     );
 
     expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
@@ -65,7 +64,9 @@ void main() {
     );
     expect(
       tester
-          .widget<Image>(find.byKey(const ValueKey<String>('settings-header-icon')))
+          .widget<Image>(
+            find.byKey(const ValueKey<String>('settings-header-icon')),
+          )
           .image,
       isA<AssetImage>().having(
         (image) => image.assetName,
@@ -134,9 +135,50 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(privacyRowFinder, findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('settings-support-row')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('settings-support-row')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('settings-more-projects-row')),
+      findsOneWidget,
+    );
     expect(find.text('Privacy Policy'), findsOneWidget);
     expect(find.text('Support'), findsOneWidget);
+    expect(find.text('More by Me'), findsOneWidget);
+  });
+
+  testWidgets('opens the bundled More by Me catalog from settings', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ChecklistApp(
+        appState: AppState.initialForTesting(starterChecklists()),
+        home: const SettingsScreen(
+          appMetadataProvider: FakeAppMetadataProvider(
+            AppMetadata(version: '1.2.3', buildNumber: '4'),
+          ),
+        ),
+      ),
+    );
+
+    final moreProjectsRow = find.byKey(
+      const ValueKey<String>('settings-more-projects-row'),
+    );
+    await tester.ensureVisible(moreProjectsRow);
+    await tester.pumpAndSettle();
+    await tester.tap(moreProjectsRow);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MoreProjectsScreen), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('more-project-allcheck')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('more-project-pocket-senryu')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('opens privacy policy and support details from settings', (
@@ -210,9 +252,7 @@ void main() {
         findsOneWidget,
       );
 
-      Navigator.of(
-        tester.element(find.byType(SettingsScreen)),
-      ).pop();
+      Navigator.of(tester.element(find.byType(SettingsScreen))).pop();
       await tester.pumpAndSettle();
 
       expect(
@@ -225,51 +265,54 @@ void main() {
     }
   });
 
-  testWidgets('changing reset behavior applies to newly opened checklist runs', (
-    tester,
-  ) async {
-    final state = AppState.initialForTesting([
-      Checklist(
-        id: 'leave-home',
-        title: 'Leave Home',
-        actionLabel: 'leave home',
-        items: const [ChecklistItem(id: 'keys', label: 'Keys')],
-        run: ChecklistRun(
-          checkedItemIds: const <String>{},
-          updatedAt: DateTime(2026, 3, 18),
+  testWidgets(
+    'changing reset behavior applies to newly opened checklist runs',
+    (tester) async {
+      final state = AppState.initialForTesting([
+        Checklist(
+          id: 'leave-home',
+          title: 'Leave Home',
+          actionLabel: 'leave home',
+          items: const [ChecklistItem(id: 'keys', label: 'Keys')],
+          run: ChecklistRun(
+            checkedItemIds: const <String>{},
+            updatedAt: DateTime(2026, 3, 18),
+          ),
         ),
-      ),
-    ]);
+      ]);
 
-    await tester.pumpWidget(
-      ChecklistApp(
-        appState: state,
-        appMetadataProvider: const FakeAppMetadataProvider(
-          AppMetadata(version: '1.0.0', buildNumber: '1'),
+      await tester.pumpWidget(
+        ChecklistApp(
+          appState: state,
+          appMetadataProvider: const FakeAppMetadataProvider(
+            AppMetadata(version: '1.0.0', buildNumber: '1'),
+          ),
         ),
-      ),
-    );
+      );
 
-    await tester.tap(find.byIcon(Icons.settings_outlined));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('settings-reset-row')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Long press'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('settings-reset-row')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Long press'));
+      await tester.pumpAndSettle();
 
-    Navigator.of(
-      tester.element(find.byType(SettingsScreen)),
-    ).pop();
-    await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(SettingsScreen))).pop();
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey<String>('library-row-leave-home')));
-    await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('library-row-leave-home')),
+      );
+      await tester.pumpAndSettle();
 
-    expect(
-      tester.widget<RunScreen>(find.byType(RunScreen)).hiddenResetMode,
-      HiddenResetMode.longPress,
-    );
-  });
+      expect(
+        tester.widget<RunScreen>(find.byType(RunScreen)).hiddenResetMode,
+        HiddenResetMode.longPress,
+      );
+    },
+  );
 
   testWidgets('replay onboarding closes settings and restarts on the library', (
     tester,
@@ -306,9 +349,7 @@ void main() {
     expect(state.isOnboardingActive, isTrue);
   });
 
-  testWidgets('stays on settings when link launch fails', (
-    tester,
-  ) async {
+  testWidgets('stays on settings when link launch fails', (tester) async {
     final state = AppState.initialForTesting(starterChecklists());
 
     await tester.pumpWidget(
@@ -332,7 +373,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('settings-privacy-row')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('settings-privacy-row')),
+      findsOneWidget,
+    );
   });
 }
 

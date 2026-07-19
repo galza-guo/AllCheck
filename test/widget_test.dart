@@ -21,6 +21,8 @@ void main() {
   test('exposes onboarding copy through app localizations', () {
     final english = lookupAppLocalizations(const Locale('en'));
     final chinese = lookupAppLocalizations(const Locale('zh'));
+    final japanese = lookupAppLocalizations(const Locale('ja'));
+    final korean = lookupAppLocalizations(const Locale('ko'));
 
     expect(
       english.onboardingWelcome,
@@ -35,6 +37,16 @@ void main() {
     expect(chinese.onboardingFinishList, '把所有项目都勾选。');
     expect(chinese.onboardingReadyContinue, '继续');
     expect(chinese.onboardingAccessibleCreateAction, '创建你自己的清单');
+    expect(japanese.onboardingReadyContinue, '続ける');
+    expect(japanese.readyTo('外出する'), '準備完了: 外出する');
+    expect(korean.onboardingReadyContinue, '계속');
+    expect(korean.readyTo('외출하기'), '준비 완료: 외출하기');
+    expect(AppLocalizations.supportedLocales, const [
+      Locale('en'),
+      Locale('ja'),
+      Locale('ko'),
+      Locale('zh'),
+    ]);
   });
 
   testWidgets('applies larger global type and app bar icon sizing', (
@@ -52,8 +64,9 @@ void main() {
             actions: [
               Builder(
                 builder: (context) {
-                  appBarActionIconSize =
-                      Theme.of(context).appBarTheme.actionsIconTheme?.size;
+                  appBarActionIconSize = Theme.of(
+                    context,
+                  ).appBarTheme.actionsIconTheme?.size;
                   return const SizedBox.shrink();
                 },
               ),

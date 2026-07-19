@@ -7,8 +7,11 @@
 // The application's name. By default this is also the title of the Flutter window.
 PRODUCT_NAME = AllCheck
 
+// The customer-facing Mac App Store version. This is synced from VERSION.
+ALLCHECK_MARKETING_VERSION = 1.1
+
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.guolite.checklist
+PRODUCT_BUNDLE_IDENTIFIER = Gallant.G.AllCheck
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 com.guolite. All rights reserved.

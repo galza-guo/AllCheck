@@ -40,6 +40,10 @@ void main() {
     );
 
     expect(
+      find.byKey(const ValueKey<String>('run-start-over-button')),
+      findsNothing,
+    );
+    expect(
       tester
           .widget<Checkbox>(
             find.byKey(const ValueKey<String>('checklist-item-checkbox-keys')),
@@ -62,6 +66,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
 
+    expect(
+      find.byKey(const ValueKey<String>('run-start-over-button')),
+      findsOneWidget,
+    );
     expect(
       tester
           .widget<Checkbox>(
@@ -104,6 +112,7 @@ void main() {
 
     expect(find.byType(PopupMenuButton<Object?>), findsNothing);
     expect(find.byIcon(Icons.more_horiz), findsNothing);
+    expect(find.byIcon(Icons.history_rounded), findsOneWidget);
     expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
     expect(find.text('Share'), findsNothing);
 
@@ -113,8 +122,76 @@ void main() {
     expect(find.byType(EditScreen), findsOneWidget);
   });
 
+  testWidgets('shows completion dates newest first in the history sheet', (
+    tester,
+  ) async {
+    final checklist = Checklist(
+      id: 'send-email',
+      title: 'Send Email',
+      actionLabel: 'send email',
+      items: const [ChecklistItem(id: 'recipient', label: 'Recipient')],
+      run: ChecklistRun(
+        checkedItemIds: {'recipient'},
+        updatedAt: DateTime(2026, 7, 19, 14, 30),
+        completedAt: DateTime(2026, 7, 19, 14, 30),
+      ),
+      completionHistory: [
+        DateTime(2026, 7, 18, 9),
+        DateTime(2026, 7, 19, 14, 30),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ChecklistApp(
+        appState: AppState.initialForTesting([checklist]),
+        home: const RunScreen(checklistId: 'send-email'),
+      ),
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('completion-history-button')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('completion-history-sheet')),
+      findsOneWidget,
+    );
+    expect(find.text('Completed 2 times'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('completion-history-item-0')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('completion-history-item-1')),
+      findsOneWidget,
+    );
+    final newestItem = tester.widget<ListTile>(
+      find.byKey(const ValueKey<String>('completion-history-item-0')),
+    );
+    final olderItem = tester.widget<ListTile>(
+      find.byKey(const ValueKey<String>('completion-history-item-1')),
+    );
+    expect((newestItem.title! as Text).data, contains('July 19'));
+    expect((olderItem.title! as Text).data, contains('July 18'));
+    expect(
+      tester
+          .getTopLeft(
+            find.byKey(const ValueKey<String>('completion-history-item-0')),
+          )
+          .dy,
+      lessThan(
+        tester
+            .getTopLeft(
+              find.byKey(const ValueKey<String>('completion-history-item-1')),
+            )
+            .dy,
+      ),
+    );
+  });
+
   testWidgets(
-    'shows a reset icon above the verdict and starts over after confirmation',
+    'shows an inline reset action after items are checked and starts over after confirmation',
     (tester) async {
       final checklist = Checklist(
         id: 'send-email',
@@ -145,7 +222,7 @@ void main() {
       final readySpans = readySpan.children!;
       final readyLead = readySpans.first as TextSpan;
 
-      expect(readyVerdict.textAlign, TextAlign.center);
+      expect(readyVerdict.textAlign, TextAlign.start);
       expect(readyVerdict.textSpan!.toPlainText(), 'Ready to send email');
       expect(readyLead.text, 'Ready');
       expect(readyLead.style?.fontStyle, isNot(FontStyle.italic));
@@ -168,6 +245,22 @@ void main() {
         find.byKey(const ValueKey<String>('run-start-over-button')),
         findsOneWidget,
       );
+      final verdictRow = tester.getRect(
+        find.byKey(const ValueKey<String>('run-verdict-row')),
+      );
+      final startOverButton = tester.getRect(
+        find.byKey(const ValueKey<String>('run-start-over-button')),
+      );
+      expect(startOverButton.right, closeTo(verdictRow.right, 0.01));
+      expect(startOverButton.center.dy, closeTo(verdictRow.center.dy, 0.01));
+
+      final fade = tester.widget<DecoratedBox>(
+        find.byKey(const ValueKey<String>('run-verdict-fade')),
+      );
+      expect(
+        (fade.decoration as BoxDecoration).gradient,
+        isA<LinearGradient>(),
+      );
 
       await tester.tap(
         find.byKey(const ValueKey<String>('run-start-over-button')),
@@ -181,16 +274,6 @@ void main() {
       await tester.tap(find.text('Start over'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 120));
-
-      expect(
-        tester
-            .widget<RotationTransition>(
-              find.byKey(const ValueKey<String>('run-start-over-icon')),
-            )
-            .turns
-            .value,
-        greaterThan(0),
-      );
 
       await tester.pump(const Duration(milliseconds: 550));
 
@@ -213,13 +296,8 @@ void main() {
       expect(notReadyTail.style?.fontWeight, isNot(FontWeight.w700));
       expect(find.text('0 of 2 checked'), findsNothing);
       expect(
-        tester
-            .widget<RotationTransition>(
-              find.byKey(const ValueKey<String>('run-start-over-icon')),
-            )
-            .turns
-            .value,
-        closeTo(1, 0.05),
+        find.byKey(const ValueKey<String>('run-start-over-button')),
+        findsNothing,
       );
     },
   );

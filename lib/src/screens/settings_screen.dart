@@ -3,10 +3,15 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../about/app_metadata.dart';
 import '../about/external_links.dart';
+import '../about/more_projects_screen.dart';
 import '../app_scope.dart';
 import '../l10n.dart';
 import '../models/app_settings.dart';
 import '../state/app_state.dart';
+import '../sync/checklist_sync_coordinator.dart';
+import '../sync/cloud_checklist_store.dart';
+import '../theme/app_layout.dart';
+import '../widgets/app_page.dart';
 
 enum SettingsScreenResult { replayOnboarding }
 
@@ -25,8 +30,8 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  late final Future<AppMetadata> _metadataFuture =
-      widget.appMetadataProvider.load();
+  late final Future<AppMetadata> _metadataFuture = widget.appMetadataProvider
+      .load();
 
   @override
   Widget build(BuildContext context) {
@@ -34,62 +39,87 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l10n = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: const AllCheckAppBar(),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-          children: [
-            FutureBuilder<AppMetadata>(
-              future: _metadataFuture,
-              builder: (context, snapshot) {
-                return _SettingsHeader(
-                  versionLabel: snapshot.data?.versionLabel,
-                );
-              },
+        child: AppContentFrame(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppLayout.gutter,
+              AppLayout.space12,
+              AppLayout.gutter,
+              AppLayout.space32,
             ),
-            const SizedBox(height: 18),
-            _SettingsCard(
-              title: l10n.settingsPreferences,
-              children: [
-                _SettingsValueRow(
-                  key: const ValueKey<String>('settings-language-row'),
-                  title: l10n.settingsLanguage,
-                  value: _languageLabel(l10n, state.localeMode),
-                  onTap: () => _showLanguageSheet(context, state),
-                ),
-                const SizedBox(height: 10),
-                _SettingsValueRow(
-                  key: const ValueKey<String>('settings-reset-row'),
-                  title: l10n.settingsResetBehavior,
-                  value: _resetModeLabel(l10n, state.hiddenResetMode),
-                  onTap: () => _showResetModeSheet(context, state),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            _SettingsCard(
-              title: l10n.settingsAbout,
-              children: [
-                _SettingsActionRow(
-                  key: const ValueKey<String>('settings-privacy-row'),
-                  title: l10n.settingsPrivacyPolicy,
-                  onTap: () => _openPrivacyPolicy(context),
-                ),
-                const SizedBox(height: 10),
-                _SettingsActionRow(
-                  key: const ValueKey<String>('settings-support-row'),
-                  title: l10n.settingsSupport,
-                  onTap: () => _openSupport(context),
-                ),
-                const SizedBox(height: 10),
-                _SettingsActionRow(
-                  key: const ValueKey<String>('settings-replay-row'),
-                  title: l10n.settingsReplayOnboarding,
-                  onTap: () => _confirmReplayOnboarding(context),
-                ),
-              ],
-            ),
-          ],
+            children: [
+              FutureBuilder<AppMetadata>(
+                future: _metadataFuture,
+                builder: (context, snapshot) {
+                  return _SettingsHeader(
+                    versionLabel: snapshot.data?.versionLabel,
+                  );
+                },
+              ),
+              const SizedBox(height: AppLayout.space24),
+              _SettingsCard(
+                title: l10n.settingsICloud,
+                children: [
+                  _SettingsValueRow(
+                    key: const ValueKey<String>('settings-icloud-row'),
+                    title: l10n.settingsICloudSync,
+                    value: _syncStatusLabel(l10n, state),
+                    onTap: state.syncNow,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppLayout.space24),
+              _SettingsCard(
+                title: l10n.settingsPreferences,
+                children: [
+                  _SettingsValueRow(
+                    key: const ValueKey<String>('settings-language-row'),
+                    title: l10n.settingsLanguage,
+                    value: _languageLabel(l10n, state.localeMode),
+                    onTap: () => _showLanguageSheet(context, state),
+                  ),
+                  const SizedBox(height: AppLayout.space12),
+                  _SettingsValueRow(
+                    key: const ValueKey<String>('settings-reset-row'),
+                    title: l10n.settingsResetBehavior,
+                    value: _resetModeLabel(l10n, state.hiddenResetMode),
+                    onTap: () => _showResetModeSheet(context, state),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppLayout.space24),
+              _SettingsCard(
+                title: l10n.settingsAbout,
+                children: [
+                  _SettingsActionRow(
+                    key: const ValueKey<String>('settings-privacy-row'),
+                    title: l10n.settingsPrivacyPolicy,
+                    onTap: () => _openPrivacyPolicy(context),
+                  ),
+                  const SizedBox(height: AppLayout.space12),
+                  _SettingsActionRow(
+                    key: const ValueKey<String>('settings-support-row'),
+                    title: l10n.settingsSupport,
+                    onTap: () => _openSupport(context),
+                  ),
+                  const SizedBox(height: AppLayout.space12),
+                  _SettingsActionRow(
+                    key: const ValueKey<String>('settings-more-projects-row'),
+                    title: l10n.settingsMoreProjects,
+                    onTap: () => _openMoreProjects(context),
+                  ),
+                  const SizedBox(height: AppLayout.space12),
+                  _SettingsActionRow(
+                    key: const ValueKey<String>('settings-replay-row'),
+                    title: l10n.settingsReplayOnboarding,
+                    onTap: () => _confirmReplayOnboarding(context),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -101,40 +131,62 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (sheetContext) {
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _ChoiceTile(
-                label: _languageLabel(l10n, AppLocaleMode.system),
-                selected: state.localeMode == AppLocaleMode.system,
-                onTap: () async {
-                  await state.setLocaleMode(AppLocaleMode.system);
-                  if (sheetContext.mounted) {
-                    Navigator.of(sheetContext).pop();
-                  }
-                },
-              ),
-              _ChoiceTile(
-                label: _languageLabel(l10n, AppLocaleMode.english),
-                selected: state.localeMode == AppLocaleMode.english,
-                onTap: () async {
-                  await state.setLocaleMode(AppLocaleMode.english);
-                  if (sheetContext.mounted) {
-                    Navigator.of(sheetContext).pop();
-                  }
-                },
-              ),
-              _ChoiceTile(
-                label: _languageLabel(l10n, AppLocaleMode.chinese),
-                selected: state.localeMode == AppLocaleMode.chinese,
-                onTap: () async {
-                  await state.setLocaleMode(AppLocaleMode.chinese);
-                  if (sheetContext.mounted) {
-                    Navigator.of(sheetContext).pop();
-                  }
-                },
-              ),
-            ],
+          child: AppSheetFrame(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _ChoiceTile(
+                  label: _languageLabel(l10n, AppLocaleMode.system),
+                  selected: state.localeMode == AppLocaleMode.system,
+                  onTap: () async {
+                    await state.setLocaleMode(AppLocaleMode.system);
+                    if (sheetContext.mounted) {
+                      Navigator.of(sheetContext).pop();
+                    }
+                  },
+                ),
+                _ChoiceTile(
+                  label: _languageLabel(l10n, AppLocaleMode.english),
+                  selected: state.localeMode == AppLocaleMode.english,
+                  onTap: () async {
+                    await state.setLocaleMode(AppLocaleMode.english);
+                    if (sheetContext.mounted) {
+                      Navigator.of(sheetContext).pop();
+                    }
+                  },
+                ),
+                _ChoiceTile(
+                  label: _languageLabel(l10n, AppLocaleMode.chinese),
+                  selected: state.localeMode == AppLocaleMode.chinese,
+                  onTap: () async {
+                    await state.setLocaleMode(AppLocaleMode.chinese);
+                    if (sheetContext.mounted) {
+                      Navigator.of(sheetContext).pop();
+                    }
+                  },
+                ),
+                _ChoiceTile(
+                  label: _languageLabel(l10n, AppLocaleMode.japanese),
+                  selected: state.localeMode == AppLocaleMode.japanese,
+                  onTap: () async {
+                    await state.setLocaleMode(AppLocaleMode.japanese);
+                    if (sheetContext.mounted) {
+                      Navigator.of(sheetContext).pop();
+                    }
+                  },
+                ),
+                _ChoiceTile(
+                  label: _languageLabel(l10n, AppLocaleMode.korean),
+                  selected: state.localeMode == AppLocaleMode.korean,
+                  onTap: () async {
+                    await state.setLocaleMode(AppLocaleMode.korean);
+                    if (sheetContext.mounted) {
+                      Navigator.of(sheetContext).pop();
+                    }
+                  },
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -147,40 +199,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (sheetContext) {
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _ChoiceTile(
-                label: _resetModeLabel(l10n, HiddenResetMode.auto),
-                selected: state.hiddenResetMode == HiddenResetMode.auto,
-                onTap: () async {
-                  await state.setHiddenResetMode(HiddenResetMode.auto);
-                  if (sheetContext.mounted) {
-                    Navigator.of(sheetContext).pop();
-                  }
-                },
-              ),
-              _ChoiceTile(
-                label: _resetModeLabel(l10n, HiddenResetMode.shake),
-                selected: state.hiddenResetMode == HiddenResetMode.shake,
-                onTap: () async {
-                  await state.setHiddenResetMode(HiddenResetMode.shake);
-                  if (sheetContext.mounted) {
-                    Navigator.of(sheetContext).pop();
-                  }
-                },
-              ),
-              _ChoiceTile(
-                label: _resetModeLabel(l10n, HiddenResetMode.longPress),
-                selected: state.hiddenResetMode == HiddenResetMode.longPress,
-                onTap: () async {
-                  await state.setHiddenResetMode(HiddenResetMode.longPress);
-                  if (sheetContext.mounted) {
-                    Navigator.of(sheetContext).pop();
-                  }
-                },
-              ),
-            ],
+          child: AppSheetFrame(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _ChoiceTile(
+                  label: _resetModeLabel(l10n, HiddenResetMode.auto),
+                  selected: state.hiddenResetMode == HiddenResetMode.auto,
+                  onTap: () async {
+                    await state.setHiddenResetMode(HiddenResetMode.auto);
+                    if (sheetContext.mounted) {
+                      Navigator.of(sheetContext).pop();
+                    }
+                  },
+                ),
+                _ChoiceTile(
+                  label: _resetModeLabel(l10n, HiddenResetMode.shake),
+                  selected: state.hiddenResetMode == HiddenResetMode.shake,
+                  onTap: () async {
+                    await state.setHiddenResetMode(HiddenResetMode.shake);
+                    if (sheetContext.mounted) {
+                      Navigator.of(sheetContext).pop();
+                    }
+                  },
+                ),
+                _ChoiceTile(
+                  label: _resetModeLabel(l10n, HiddenResetMode.longPress),
+                  selected: state.hiddenResetMode == HiddenResetMode.longPress,
+                  onTap: () async {
+                    await state.setHiddenResetMode(HiddenResetMode.longPress);
+                    if (sheetContext.mounted) {
+                      Navigator.of(sheetContext).pop();
+                    }
+                  },
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -224,11 +278,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await widget.linkOpener(supportUri);
   }
 
+  Future<void> _openMoreProjects(BuildContext context) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => MoreProjectsScreen(linkOpener: widget.linkOpener),
+      ),
+    );
+  }
+
   String _languageLabel(AppLocalizations l10n, AppLocaleMode mode) {
     return switch (mode) {
       AppLocaleMode.system => l10n.settingsLanguageSystem,
       AppLocaleMode.english => l10n.settingsLanguageEnglish,
       AppLocaleMode.chinese => l10n.settingsLanguageChinese,
+      AppLocaleMode.japanese => l10n.settingsLanguageJapanese,
+      AppLocaleMode.korean => l10n.settingsLanguageKorean,
     };
   }
 
@@ -239,12 +303,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
       HiddenResetMode.longPress => l10n.settingsResetBehaviorLongPress,
     };
   }
+
+  String _syncStatusLabel(AppLocalizations l10n, AppState state) {
+    return switch (state.syncState) {
+      ChecklistSyncState.idle => l10n.settingsICloudWaiting,
+      ChecklistSyncState.syncing => l10n.settingsICloudSyncing,
+      ChecklistSyncState.synced => l10n.settingsICloudUpToDate,
+      ChecklistSyncState.error => l10n.settingsICloudTryAgain,
+      ChecklistSyncState.unavailable => switch (state.cloudAccountStatus) {
+        CloudAccountStatus.noAccount => l10n.settingsICloudSignIn,
+        CloudAccountStatus.restricted => l10n.settingsICloudRestricted,
+        CloudAccountStatus.temporarilyUnavailable =>
+          l10n.settingsICloudTemporarilyUnavailable,
+        CloudAccountStatus.unsupported => l10n.settingsICloudUnsupported,
+        _ => l10n.settingsICloudUnavailable,
+      },
+    };
+  }
 }
 
 class _SettingsHeader extends StatelessWidget {
-  const _SettingsHeader({
-    required this.versionLabel,
-  });
+  const _SettingsHeader({required this.versionLabel});
 
   final String? versionLabel;
 
@@ -264,7 +343,7 @@ class _SettingsHeader extends StatelessWidget {
             fit: BoxFit.contain,
           ),
           if (versionLabel != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: AppLayout.space12),
             Text(
               versionLabel!,
               style: theme.textTheme.titleSmall?.copyWith(
@@ -280,41 +359,26 @@ class _SettingsHeader extends StatelessWidget {
 }
 
 class _SettingsCard extends StatelessWidget {
-  const _SettingsCard({
-    required this.title,
-    required this.children,
-  });
+  const _SettingsCard({required this.title, required this.children});
 
   final String title;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant.withValues(
-            alpha: 0.45,
+    return AppSurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 14),
-            ...children,
-          ],
-        ),
+          const SizedBox(height: AppLayout.space12),
+          ...children,
+        ],
       ),
     );
   }
@@ -341,7 +405,7 @@ class _SettingsValueRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(value),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppLayout.space8),
           const Icon(Icons.chevron_right),
         ],
       ),

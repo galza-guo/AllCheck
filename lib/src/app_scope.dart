@@ -3,11 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'state/app_state.dart';
 
 class AppScope extends InheritedNotifier<AppState> {
-  const AppScope({
-    super.key,
-    required AppState notifier,
-    required super.child,
-  }) : super(notifier: notifier);
+  const AppScope({super.key, required AppState notifier, required super.child})
+    : super(notifier: notifier);
 
   static AppState of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();

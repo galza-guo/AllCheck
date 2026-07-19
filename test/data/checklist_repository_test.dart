@@ -8,7 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('saves and reloads checklists from disk', () async {
-    final tempDir = await Directory.systemTemp.createTemp('checklist_repo_test_');
+    final tempDir = await Directory.systemTemp.createTemp(
+      'checklist_repo_test_',
+    );
     addTearDown(() => tempDir.delete(recursive: true));
 
     final repository = ChecklistRepository.forTesting(tempDir.path);

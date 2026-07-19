@@ -17,8 +17,8 @@ We need 4 things:
 
 - App name: `AllCheck`
 - Chinese name: `妥妥单`
-- Version: `1.0.0`
-- Build: `2`
+- Version: `1.1`
+- Build: `5`
 - Platform for this submission: `iPhone only`
 - Support URL: `https://gallantguo.com/allcheck/support/`
 - Privacy Policy URL: `https://gallantguo.com/allcheck/privacy/`
@@ -40,6 +40,9 @@ If Apple shows lots of boxes, that is normal. We are just filling them one by on
 ### Step 2: Fill the words Apple shows to customers
 
 Use the copy from `docs/release/ios-app-store-metadata.md`.
+
+For the `What’s New in This Version` field, paste the `What’s New in 1.1`
+section from that file.
 
 The main pieces are:
 
@@ -132,8 +135,8 @@ Back in App Store Connect:
 
 Make sure the version/build matches:
 
-- `1.0.0`
-- build `2`
+- `1.1`
+- build `5`
 
 ### Step 9: Fill App Review Information
 
@@ -149,7 +152,7 @@ Fill:
 Paste these review notes:
 
 ```text
-AllCheck is an iPhone-only, local-first checklist app. It does not require an account or sign-in.
+AllCheck is the iPhone version of a local-first checklist app. It does not require an in-app account or sign-in. A separate macOS companion app is available; private iCloud checklist sync is optional, and reviewers can use the iPhone app fully without iCloud.
 
 Suggested review path:
 
@@ -158,7 +161,7 @@ Suggested review path:
 3. Tap the visible reset icon above the verdict bar.
 4. Confirm `Start over`.
 
-The app requests Motion access only to support the optional shake-to-reset gesture on supported iPhones. Reviewers do not need to shake the device to test reset behavior. They can ignore or deny the motion permission and still use the visible reset icon.
+The app requests Motion access only to support the optional shake-to-reset gesture on supported iPhones. It requests notification access only when a user chooses to schedule a checklist reminder. Reviewers do not need to shake the device to test reset behavior. They can ignore or deny the motion permission and still use the visible reset icon.
 
 If needed, reviewers can also open Settings and change Reset behavior to `Long press`.
 ```
@@ -198,28 +201,41 @@ After that, Apple becomes the teacher grading the homework.
 ### Description
 
 ```text
-AllCheck is a local-first checklist app for repeatable moments when you want a clear answer before you move on.
+AllCheck turns the routines you repeat into reusable checklists with one clear answer: ready or not ready.
 
-It is built for routines that happen again and again:
+Use it for the moments where a missed step matters:
 
 - Ready to leave home
 - Ready to board a flight
 - Ready to send an email
 - Ready to hand off a project
 
-Create reusable checklists, run them any time, and watch the verdict change as you go:
+Create a checklist once, run it whenever you need it, and see exactly what is left before you go. When every item is complete, AllCheck gives you a clear ready verdict.
 
-- Not ready to leave home
-- Ready to leave home
-- Not ready to send email
-- Ready to send email
+AllCheck is now also available for Mac. If you use the companion app on both your iPhone and Mac, checklist definitions can privately sync through iCloud. You can also use AllCheck entirely on one device. Current checklist runs, completion history, and reminders remain on the device where you use them.
 
-All checklist data stays on the device. There is no account, no cloud setup, no ads, and no third-party tracking.
+Schedule one-time or repeating reminders for the routines that matter. Review completion history to see when a checklist was finished and how often you have completed it. Share or duplicate a checklist when it is useful to start from an existing routine.
+
+Use AllCheck in English, Simplified Chinese, Japanese, or Korean.
+
+No in-app account. No ads. No analytics. No third-party tracking.
 ```
 
 ### Promotional Text
 
-`Turn repeat routines into reusable checklists and get a clear ready-or-not answer before you go.`
+`Now on Mac: privately sync reusable checklists with iCloud, schedule reminders, and see completion history.`
+
+### What’s New in This Version
+
+```text
+AllCheck 1.1 is a major update:
+
+• AllCheck for Mac: use your checklists on iPhone and Mac. Checklist definitions can privately sync through iCloud.
+• Reminders: add one-time or repeating reminders to any checklist.
+• Completion history: see when a checklist was finished and how often you have completed it.
+• Languages: use AllCheck in English, Simplified Chinese, Japanese, or Korean.
+• A refreshed first-run guide, plus easier sharing, duplication, editing, and everyday use.
+```
 
 ### Keywords
 
@@ -260,6 +276,7 @@ Use this direction:
 - No analytics
 - No advertising
 - Motion permission is only for optional shake-to-reset
+- Notification permission is only for checklist reminders the user chooses to schedule
 - Sharing happens only when the user chooses the system share action
 
 ## Little Warnings
@@ -267,7 +284,7 @@ Use this direction:
 - The support page Apple sees should include real contact info. Your live support URL should already do that.
 - The subtitle must stay short.
 - Do not guess on the age rating questionnaire. Just answer truthfully.
-- For the first version of the app, `What’s New in This Version` is not normally required.
+- For 1.1, paste the prepared `What’s New in This Version` copy above.
 
 ## If You Get Stuck
 
