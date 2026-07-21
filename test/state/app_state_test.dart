@@ -204,6 +204,108 @@ void main() {
     },
   );
 
+  test('setItemChecked is idempotent and records completion once', () async {
+    final checklist = Checklist(
+      id: 'leave-home',
+      title: 'Leave Home',
+      actionLabel: 'leave home',
+      items: const [ChecklistItem(id: 'keys', label: 'Keys')],
+      run: ChecklistRun(
+        checkedItemIds: const <String>{},
+        updatedAt: DateTime(2026, 3, 16),
+      ),
+    );
+    final state = AppState.initialForTesting([checklist]);
+    final changedAt = DateTime(2026, 3, 17);
+
+    expect(
+      await state.setItemChecked(
+        checklist.id,
+        'keys',
+        true,
+        changedAt: changedAt,
+      ),
+      isTrue,
+    );
+    expect(
+      await state.setItemChecked(
+        checklist.id,
+        'keys',
+        true,
+        changedAt: changedAt,
+      ),
+      isTrue,
+    );
+
+    expect(state.checklistById(checklist.id).completionCount, 1);
+  });
+
+  test('setItemChecked rejects stale and unknown watch changes', () async {
+    final checklist = Checklist(
+      id: 'leave-home',
+      title: 'Leave Home',
+      actionLabel: 'leave home',
+      items: const [ChecklistItem(id: 'keys', label: 'Keys')],
+      run: ChecklistRun(
+        checkedItemIds: const <String>{},
+        updatedAt: DateTime(2026, 3, 17),
+      ),
+    );
+    final state = AppState.initialForTesting([checklist]);
+
+    expect(
+      await state.setItemChecked(
+        checklist.id,
+        'keys',
+        true,
+        changedAt: DateTime(2026, 3, 16),
+        rejectStaleChange: true,
+      ),
+      isFalse,
+    );
+    expect(await state.setItemChecked(checklist.id, 'missing', true), isFalse);
+    expect(await state.setItemChecked('missing', 'keys', true), isFalse);
+    expect(state.checklistById(checklist.id).run.checkedItemIds, isEmpty);
+  });
+
+  test('watch reset clears a current run but rejects a stale reset', () async {
+    final completion = DateTime(2026, 3, 17);
+    final checklist = Checklist(
+      id: 'leave-home',
+      title: 'Leave Home',
+      actionLabel: 'leave home',
+      items: const [ChecklistItem(id: 'keys', label: 'Keys')],
+      run: ChecklistRun(
+        checkedItemIds: const {'keys'},
+        updatedAt: completion,
+        completedAt: completion,
+      ),
+      completionHistory: [completion],
+    );
+    final state = AppState.initialForTesting([checklist]);
+
+    expect(
+      await state.resetChecklistFromWatch(
+        checklist.id,
+        changedAt: DateTime(2026, 3, 16),
+      ),
+      isFalse,
+    );
+    expect(state.checklistById(checklist.id).run.checkedItemIds, {'keys'});
+
+    final resetAt = DateTime(2026, 3, 18);
+    expect(
+      await state.resetChecklistFromWatch(checklist.id, changedAt: resetAt),
+      isTrue,
+    );
+    final resetChecklist = state.checklistById(checklist.id);
+    expect(resetChecklist.run.checkedItemIds, isEmpty);
+    expect(resetChecklist.run.completedAt, isNull);
+    expect(resetChecklist.run.updatedAt, resetAt);
+    expect(resetChecklist.completionHistory, [completion]);
+    expect(await state.resetChecklistFromWatch('missing'), isFalse);
+  });
+
   test('duplicateChecklist copies structure with a fresh run', () async {
     final completedAt = DateTime(2026, 3, 15);
     final checklist = Checklist(

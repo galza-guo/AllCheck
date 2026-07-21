@@ -5,6 +5,7 @@ import 'src/l10n.dart';
 import 'src/notifications/checklist_reminder_scheduler.dart';
 import 'src/state/app_state.dart';
 import 'src/sync/checklist_sync_coordinator.dart';
+import 'src/watch/watch_connectivity_bridge.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,6 +27,8 @@ Future<void> main() async {
     reminderScheduler: reminderScheduler,
     syncCoordinator: syncCoordinator,
   );
+  final watchConnectivityBridge = WatchConnectivityBridge(appState: appState);
+  await watchConnectivityBridge.initialize();
   await reminderScheduler.restoreAll(appState.checklists);
   runApp(
     MyApp(appState: appState, reminderTapController: reminderTapController),

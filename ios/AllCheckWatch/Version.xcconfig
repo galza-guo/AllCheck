@@ -1,0 +1,3 @@
+// Synced from the repository VERSION file by scripts/sync_version_from_file.sh.
+ALLCHECK_WATCH_MARKETING_VERSION = 1.2.0
+ALLCHECK_WATCH_BUILD_NUMBER = 1

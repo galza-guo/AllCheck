@@ -9,6 +9,7 @@ import UserNotifications
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     UNUserNotificationCenter.current().delegate = self as UNUserNotificationCenterDelegate
+    WatchConnectivityPlugin.shared.activate()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -18,6 +19,11 @@ import UserNotifications
       forPlugin: "CloudKitSyncPlugin"
     ) {
       CloudKitSyncPlugin.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(
+      forPlugin: "WatchConnectivityPlugin"
+    ) {
+      WatchConnectivityPlugin.register(with: registrar)
     }
   }
 }

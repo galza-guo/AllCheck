@@ -268,20 +268,55 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> toggleItem(String checklistId, String itemId) async {
-    if (!onboardingAllowsItemTap(checklistId, itemId)) {
-      return;
-    }
-
     final checklist = checklistById(checklistId);
-    final nextCheckedIds = Set<String>.from(checklist.run.checkedItemIds);
+    await setItemChecked(
+      checklistId,
+      itemId,
+      !checklist.run.checkedItemIds.contains(itemId),
+    );
+  }
 
-    if (nextCheckedIds.contains(itemId)) {
-      nextCheckedIds.remove(itemId);
-    } else {
-      nextCheckedIds.add(itemId);
+  Future<bool> setItemChecked(
+    String checklistId,
+    String itemId,
+    bool isChecked, {
+    DateTime? changedAt,
+    bool rejectStaleChange = false,
+  }) async {
+    if (!onboardingAllowsItemTap(checklistId, itemId)) {
+      return false;
     }
 
-    final changedAt = DateTime.now();
+    final checklistIndex = _checklists.indexWhere(
+      (candidate) => candidate.id == checklistId,
+    );
+    if (checklistIndex == -1) {
+      return false;
+    }
+
+    final checklist = _checklists[checklistIndex];
+    if (!checklist.items.any((item) => item.id == itemId)) {
+      return false;
+    }
+
+    final effectiveChangedAt = changedAt ?? DateTime.now();
+    if (rejectStaleChange &&
+        effectiveChangedAt.isBefore(checklist.run.updatedAt)) {
+      return false;
+    }
+
+    final wasChecked = checklist.run.checkedItemIds.contains(itemId);
+    if (wasChecked == isChecked) {
+      return true;
+    }
+
+    final nextCheckedIds = Set<String>.from(checklist.run.checkedItemIds);
+    if (isChecked) {
+      nextCheckedIds.add(itemId);
+    } else {
+      nextCheckedIds.remove(itemId);
+    }
+
     final completesCurrentRun =
         checklist.run.completedAt == null &&
         checklist.items.isNotEmpty &&
@@ -289,13 +324,13 @@ class AppState extends ChangeNotifier {
     final updatedChecklist = checklist.copyWith(
       run: ChecklistRun(
         checkedItemIds: nextCheckedIds,
-        updatedAt: changedAt,
+        updatedAt: effectiveChangedAt,
         completedAt: completesCurrentRun
-            ? changedAt
+            ? effectiveChangedAt
             : checklist.run.completedAt,
       ),
       completionHistory: completesCurrentRun
-          ? <DateTime>[...checklist.completionHistory, changedAt]
+          ? <DateTime>[...checklist.completionHistory, effectiveChangedAt]
           : checklist.completionHistory,
     );
     _replaceChecklist(updatedChecklist);
@@ -305,6 +340,7 @@ class AppState extends ChangeNotifier {
       updatedChecklist: updatedChecklist,
     );
     await _persist(saveChecklists: true, savePreferences: didAdvanceOnboarding);
+    return true;
   }
 
   Future<void> startOver(String checklistId) async {
@@ -325,6 +361,42 @@ class AppState extends ChangeNotifier {
     }
 
     await _persist(saveChecklists: true, savePreferences: didAdvanceOnboarding);
+  }
+
+  Future<bool> resetChecklistFromWatch(
+    String checklistId, {
+    DateTime? changedAt,
+  }) async {
+    if (!_allowsResetForChecklist(checklistId)) {
+      return false;
+    }
+
+    final checklistIndex = _checklists.indexWhere(
+      (candidate) => candidate.id == checklistId,
+    );
+    if (checklistIndex == -1) {
+      return false;
+    }
+
+    final checklist = _checklists[checklistIndex];
+    final effectiveChangedAt = changedAt ?? DateTime.now();
+    if (effectiveChangedAt.isBefore(checklist.run.updatedAt)) {
+      return false;
+    }
+    if (checklist.run.checkedItemIds.isEmpty) {
+      return true;
+    }
+
+    _replaceChecklist(
+      checklist.copyWith(
+        run: ChecklistRun(
+          checkedItemIds: const <String>{},
+          updatedAt: effectiveChangedAt,
+        ),
+      ),
+    );
+    await _persist(saveChecklists: true);
+    return true;
   }
 
   Future<void> handleReadyStepAcknowledged() async {

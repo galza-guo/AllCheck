@@ -1,6 +1,6 @@
 # AllCheck for Mac — App Store Connect Copy
 
-This is the copy-and-paste source for the Mac release of AllCheck 1.1 (build 5).
+This is the copy-and-paste source for the Mac release of AllCheck 1.2. Use the newest processed Xcode Cloud build rather than copying an older build number.
 
 ## Core Fields
 
@@ -10,8 +10,8 @@ This is the copy-and-paste source for the Mac release of AllCheck 1.1 (build 5).
 - Secondary Category: `Utilities`
 - Keywords: `checklist,routine,packing,ready,travel,work,email,preflight`
 - Copyright: `2026 Guolite`
-- Version: `1.1`
-- Build: `5`
+- Version: `1.2`
+- Build: `Newest processed Xcode Cloud build`
 
 ## URLs
 
@@ -45,6 +45,12 @@ No in-app account. No ads. No analytics. No third-party tracking.
 ## Promotional Text
 
 Now on iPhone and Mac: privately sync reusable checklists with iCloud, schedule reminders, and see completion history.
+
+## What’s New in 1.2
+
+```text
+AllCheck 1.2 expands the AllCheck family with a new Apple Watch companion for the iPhone app. The Mac checklist experience remains unchanged in this release.
+```
 
 ## App Privacy
 

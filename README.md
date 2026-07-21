@@ -19,6 +19,7 @@ to finish tasks, but to leave with confidence:
 - Create, edit, duplicate, and delete checklist templates
 - Local-first storage with starter checklists
 - Private iCloud sync for checklist definitions across iOS and macOS
+- Native Apple Watch companion for checking, resetting, and viewing current progress
 - Device-local run progress, completion history, and reminders
 - First-launch guided example based on the `Leave Home` starter checklist
 
@@ -31,6 +32,7 @@ The repo is intentionally flat:
 - [`lib/src/state/app_state.dart`](lib/src/state/app_state.dart): checklist state and actions
 - [`lib/src/data`](lib/src/data): persistence and starter data
 - [`lib/src/screens`](lib/src/screens): library, run, and edit screens
+- [`ios/AllCheckWatch`](ios/AllCheckWatch): native watchOS companion interface
 - [`test`](test): model, state, and widget coverage
 
 ## Local Development

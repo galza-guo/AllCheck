@@ -37,6 +37,16 @@ Use a physical iPhone for the final pass:
 - Reinstalling the app resets onboarding as expected.
 - Upgrading over an existing install keeps saved checklists intact.
 
+## Manual Apple Watch QA
+
+- The Watch library appears after opening the iPhone app once.
+- Library progress rings match the current iPhone checklist state.
+- Checking and unchecking items produces haptic feedback and syncs to iPhone.
+- Completing the final item shows the full-screen localized ready celebration.
+- Swipe-left reset and the in-checklist Reset action both clear the current run after confirmation.
+- The Watch retains cached checklists and queues changes when the iPhone is temporarily unreachable.
+- English, Simplified Chinese, Japanese, and Korean interface strings display correctly.
+
 ## Archive And Upload
 
 1. Bump the version in `VERSION`, then run `scripts/sync_version_from_file.sh`.
@@ -52,7 +62,7 @@ development machine: Apple rejects its build-host stamp.
 
 ## Submission Notes
 
-- This build is intentionally iPhone-only.
+- This build supports iPhone and includes an Apple Watch companion app. Checklist creation and editing remain on iPhone.
 - Xcode Cloud can use `VERSION` as the watched path for archive workflows; `ci_scripts/ci_post_clone.sh` syncs it into `pubspec.yaml` before the build starts.
 - Publish `docs/release/privacy-policy.md` and `docs/release/support.md` to stable public URLs before filling App Store Connect.
 - Add the App Review notes from `docs/release/ios-app-store-metadata.md` verbatim unless review feedback requires a change.
