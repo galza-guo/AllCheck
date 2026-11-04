@@ -45,11 +45,19 @@ repo-local wrapper so you do not need a global PATH change:
 ./flutterw test
 ./flutterw analyze
 ./flutterw run -d macos
+./scripts/build-ios-simulator.sh
 ```
 
 ## Notes
 
-- The current setup is verified for macOS development.
+- The current setup is verified for macOS development. The unsigned iOS simulator
+  build also compiles the Watch companion. Use `scripts/build-ios-simulator.sh`:
+  on Xcode 27.2, Flutter's concrete-device Watch-companion build path rejects the
+  simulator destination, while Xcode's generic simulator destination works.
+  The script selects installed Xcode per command and does not change global tools.
+- On 4 November 2026, analysis was clean and all 105 Flutter tests passed. The
+  iOS/Watch simulator build passed with Xcode 27.2. Physical iCloud sync, paired
+  Watch reconnect/haptics and release acceptance remain in the release checklist.
 - iOS and macOS use the same Flutter interface and the same private CloudKit
   container. See [`docs/development/icloud-sync.md`](docs/development/icloud-sync.md)
   for the one-time Apple Developer setup.
