@@ -38,35 +38,44 @@ class WatchConnectivityBridge {
       call.arguments as Map<dynamic, dynamic>? ?? const <dynamic, dynamic>{},
     );
     var applied = true;
+    final runId = arguments['runId'] as String?;
+    final changedAt = DateTime.tryParse(
+      arguments['changedAt'] as String? ?? '',
+    );
 
     switch (call.method) {
       case 'setItemChecked':
-        final changedAtValue = arguments['changedAt'] as String?;
-        applied = await _appState.setItemChecked(
-          arguments['checklistId'] as String? ?? '',
-          arguments['itemId'] as String? ?? '',
-          arguments['isChecked'] as bool? ?? false,
-          changedAt: changedAtValue == null
-              ? null
-              : DateTime.tryParse(changedAtValue),
-          rejectStaleChange: true,
-        );
+        applied =
+            changedAt != null &&
+            runId != null &&
+            !_appState.isPracticing &&
+            await _appState.setItemChecked(
+              arguments['checklistId'] as String? ?? '',
+              arguments['itemId'] as String? ?? '',
+              arguments['isChecked'] as bool? ?? false,
+              changedAt: changedAt,
+              runId: runId,
+              rejectStaleChange: true,
+            );
       case 'refresh':
         await _appState.syncNow();
       case 'resetChecklist':
-        final changedAtValue = arguments['changedAt'] as String?;
-        applied = await _appState.resetChecklistFromWatch(
-          arguments['checklistId'] as String? ?? '',
-          changedAt: changedAtValue == null
-              ? null
-              : DateTime.tryParse(changedAtValue),
-        );
+        applied =
+            changedAt != null &&
+            runId != null &&
+            !_appState.isPracticing &&
+            await _appState.resetChecklistFromWatch(
+              arguments['checklistId'] as String? ?? '',
+              changedAt: changedAt,
+              runId: runId,
+              nextRunId: arguments['nextRunId'] as String?,
+            );
       default:
         applied = false;
     }
 
     final snapshot = _buildSnapshot();
-    await _publish(snapshot, force: true);
+
     return <String, Object?>{
       'applied': applied,
       'operationId': arguments['operationId'],
@@ -100,11 +109,11 @@ class WatchConnectivityBridge {
     if (!force && fingerprint == _lastPublishedSnapshot) {
       return;
     }
-    _lastPublishedSnapshot = fingerprint;
     try {
       await _channel.invokeMethod<void>('publishSnapshot', <String, Object?>{
         'snapshot': snapshot,
       });
+      _lastPublishedSnapshot = fingerprint;
     } on PlatformException {
       // A later state change or app launch will retry the latest snapshot.
     } on MissingPluginException {
@@ -117,23 +126,35 @@ class WatchConnectivityBridge {
         _appState.locale ?? PlatformDispatcher.instance.locale;
     final l10n = resolveAppLocalizations(requestedLocale);
     return <String, Object?>{
-      'schemaVersion': 1,
+      'schemaVersion': 2,
       'locale': l10n.localeName,
       'appName': l10n.appName,
-      'requiresPhoneSetup': _appState.isOnboardingActive,
+      'requiresPhoneSetup': false,
       'checklists': <Map<String, Object?>>[
-        for (final checklist in _appState.checklists)
+        for (final checklist in _appState.deviceLibrary)
           <String, Object?>{
             'id': checklist.id,
-            'title': checklist.title,
-            'actionLabel': checklist.actionLabel,
-            'readyMessage': l10n.readyTo(checklist.actionLabel),
+            'runId': checklist.run.id,
+            'title': checklist.runTitle,
+            'actionLabel': checklist.runAction,
+            'readyMessage': checklist.runAction.isEmpty
+                ? l10n.ready
+                : l10n.readyTo(checklist.runAction),
+            'nextTitle': checklist.title,
+            'nextActionLabel': checklist.actionLabel,
+            'nextReadyMessage': checklist.actionLabel.isEmpty
+                ? l10n.ready
+                : l10n.readyTo(checklist.actionLabel),
+            'nextItems': [
+              for (final item in checklist.items)
+                {'id': item.id, 'label': item.label, 'isChecked': false},
+            ],
             'checkedCount': checklist.checkedCount,
-            'totalCount': checklist.items.length,
+            'totalCount': checklist.runItems.length,
             'isReady': checklist.isReady,
             'updatedAt': checklist.run.updatedAt.toUtc().toIso8601String(),
             'items': <Map<String, Object?>>[
-              for (final item in checklist.items)
+              for (final item in checklist.runItems)
                 <String, Object?>{
                   'id': item.id,
                   'label': item.label,

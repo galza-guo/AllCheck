@@ -19,6 +19,12 @@ struct WatchChecklistView: View {
               .foregroundStyle(checklist.isReady ? AllCheckWatchColors.glow : .secondary)
               .frame(maxWidth: .infinity, alignment: .leading)
 
+            if checklist.isReady {
+              Button("Check again") {
+                store.resetChecklist(checklistId: checklist.id)
+              }
+              .tint(AllCheckWatchColors.accent)
+            }
             ForEach(checklist.items) { item in
               Button {
                 let didComplete = store.setItemChecked(
@@ -44,7 +50,7 @@ struct WatchChecklistView: View {
               .buttonStyle(.plain)
             }
 
-            if checklist.checkedCount > 0 {
+            if checklist.checkedCount > 0 && !checklist.isReady {
               Button {
                 showsResetConfirmation = true
               } label: {

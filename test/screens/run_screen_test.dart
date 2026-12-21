@@ -66,10 +66,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
 
-    expect(
-      find.byKey(const ValueKey<String>('run-start-over-button')),
-      findsOneWidget,
-    );
+    expect(find.text('View record'), findsOneWidget);
     expect(
       tester
           .widget<Checkbox>(
@@ -298,6 +295,20 @@ void main() {
       expect(
         find.byKey(const ValueKey<String>('run-start-over-button')),
         findsNothing,
+      );
+      // Only an interrupted run needs an undo. A finished one has a record.
+      await tester.tap(find.text('Recipient'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('run-start-over-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start over'));
+      await tester.pumpAndSettle();
+      expect(find.text('Undo'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('run-start-over-button')),
+        findsOneWidget,
       );
     },
   );

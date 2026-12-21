@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
 import '../about/app_metadata.dart';
@@ -12,6 +13,7 @@ import '../onboarding/onboarding_keys.dart';
 import '../state/app_state.dart';
 import '../theme/app_layout.dart';
 import '../widgets/app_page.dart';
+import '../widgets/check_time.dart';
 import 'edit_screen.dart';
 import 'run_screen.dart';
 import 'settings_screen.dart';
@@ -44,6 +46,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     Animation<double> animation,
   ) => child;
 
+  bool _openingRun = false;
   bool _isOpeningOnboardingChecklist = false;
   bool _isOpeningCreateScreen = false;
   bool _isOpeningSettingsScreen = false;
@@ -54,7 +57,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final checklists = state.checklists;
     final isOnboardingActive = state.isOnboardingActive;
 
-    return Scaffold(
+    final library = Scaffold(
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       appBar: AllCheckAppBar(
         automaticallyImplyLeading: false,
@@ -132,6 +135,32 @@ class _LibraryScreenState extends State<LibraryScreen> {
         label: context.l10n.newChecklist,
         onPressed: !state.onboardingShowsLibraryFab ? null : _openCreateScreen,
       ),
+    );
+    if (isOnboardingActive ||
+        Theme.of(context).platform != TargetPlatform.macOS) {
+      return library;
+    }
+    const digits = [
+      LogicalKeyboardKey.digit1,
+      LogicalKeyboardKey.digit2,
+      LogicalKeyboardKey.digit3,
+      LogicalKeyboardKey.digit4,
+      LogicalKeyboardKey.digit5,
+      LogicalKeyboardKey.digit6,
+      LogicalKeyboardKey.digit7,
+      LogicalKeyboardKey.digit8,
+      LogicalKeyboardKey.digit9,
+    ];
+    return CallbackShortcuts(
+      bindings: {
+        for (final (index, c) in checklists.take(digits.length).indexed)
+          SingleActivator(digits[index], meta: true): () {
+            if (ModalRoute.of(context)?.isCurrent == true) {
+              _openRun(state, c.id);
+            }
+          },
+      },
+      child: Focus(autofocus: true, child: library),
     );
   }
 
@@ -251,6 +280,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         constraints,
         checklist.title,
         hasReminder: checklist.hasActiveReminders,
+        hasDetail: checklist.run.started || checklist.lastCompleted != null,
       );
     }
 
@@ -266,6 +296,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     BoxConstraints constraints,
     String title, {
     required bool hasReminder,
+    required bool hasDetail,
   }) {
     final theme = Theme.of(context);
     final textStyle =
@@ -286,7 +317,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
       maxLines: null,
     )..layout(maxWidth: rowTextWidth);
 
-    return painter.height + (_rowVerticalPadding * 2);
+    final height = painter.height + (_rowVerticalPadding * 2);
+    painter.dispose();
+    return height + (hasDetail ? AppLayout.space24 : 0);
   }
 
   Widget _buildOnboardingRow({
@@ -321,134 +354,116 @@ class _LibraryScreenState extends State<LibraryScreen> {
     return Padding(
       key: ValueKey<String>(checklist.id),
       padding: const EdgeInsets.only(bottom: _rowGap),
-      child: Stack(
-        children: [
-          ReorderableDelayedDragStartListener(
-            index: index,
-            child: Slidable(
-              key: ValueKey<String>('library-row-${checklist.id}'),
-              startActionPane: ActionPane(
-                motion: const BehindMotion(),
-                extentRatio: 0.34,
-                children: [
-                  SlidableAction(
-                    onPressed: (_) async {
-                      await state.duplicateChecklist(
-                        checklist.id,
-                        duplicateTitle: context.l10n.duplicateChecklistTitle(
-                          checklist.title,
-                        ),
-                      );
-                      if (!context.mounted) {
-                        return;
-                      }
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(context.l10n.checklistDuplicated),
-                        ),
-                      );
-                    },
-                    backgroundColor: Theme.of(
-                      context,
-                    ).colorScheme.secondaryContainer,
-                    foregroundColor: Theme.of(
-                      context,
-                    ).colorScheme.onSecondaryContainer,
-                    label: context.l10n.duplicate,
-                    borderRadius: BorderRadius.circular(AppLayout.cardRadius),
-                    spacing: 0,
-                  ),
-                ],
-              ),
-              endActionPane: ActionPane(
-                motion: const BehindMotion(),
-                extentRatio: 0.34,
-                children: [
-                  SlidableAction(
-                    onPressed: (_) async {
-                      final confirmed = await showDialog<bool>(
-                        context: context,
-                        builder: (dialogContext) {
-                          return AlertDialog(
-                            title: Text(context.l10n.deleteChecklistQuestion),
-                            content: Text(context.l10n.cannotUndo),
-                            actions: [
-                              TextButton(
-                                onPressed: () =>
-                                    Navigator.of(dialogContext).pop(false),
-                                child: Text(context.l10n.cancel),
-                              ),
-                              TextButton(
-                                onPressed: () =>
-                                    Navigator.of(dialogContext).pop(true),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: Theme.of(
-                                    context,
-                                  ).colorScheme.error,
-                                ),
-                                child: Text(context.l10n.delete),
-                              ),
-                            ],
-                          );
-                        },
-                      );
-
-                      if (confirmed == true) {
-                        await state.deleteChecklist(checklist.id);
-                      }
-                    },
-                    backgroundColor: Theme.of(
-                      context,
-                    ).colorScheme.errorContainer,
-                    foregroundColor: Theme.of(
-                      context,
-                    ).colorScheme.onErrorContainer,
-                    label: context.l10n.delete,
-                    borderRadius: BorderRadius.circular(AppLayout.cardRadius),
-                    spacing: 0,
-                  ),
-                ],
-              ),
-              child: _ChecklistRow(
-                rowId: checklist.id,
-                title: checklist.title,
-                hasReminder: checklist.hasActiveReminders,
-                reservesReorderSpace: true,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => RunScreen(
-                        checklistId: checklist.id,
-                        hiddenResetMode: state.hiddenResetMode,
-                      ),
+      child: ReorderableDelayedDragStartListener(
+        key: ValueKey('library-drag-${checklist.id}'),
+        index: index,
+        child: Slidable(
+          key: ValueKey<String>('library-row-${checklist.id}'),
+          startActionPane: ActionPane(
+            motion: const BehindMotion(),
+            extentRatio: 0.34,
+            children: [
+              SlidableAction(
+                onPressed: (_) async {
+                  await state.duplicateChecklist(
+                    checklist.id,
+                    duplicateTitle: context.l10n.duplicateChecklistTitle(
+                      checklist.title,
                     ),
                   );
+                  if (!context.mounted) {
+                    return;
+                  }
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(context.l10n.checklistDuplicated)),
+                  );
                 },
+                backgroundColor: Theme.of(
+                  context,
+                ).colorScheme.secondaryContainer,
+                foregroundColor: Theme.of(
+                  context,
+                ).colorScheme.onSecondaryContainer,
+                label: context.l10n.duplicate,
+                borderRadius: BorderRadius.circular(AppLayout.cardRadius),
+                spacing: 0,
               ),
-            ),
+            ],
           ),
-          PositionedDirectional(
-            top: 0,
-            bottom: 0,
-            end: AppLayout.cardPadding - AppLayout.controlOpticalInset,
-            child: Center(
-              child: ReorderableDragStartListener(
-                key: ValueKey<String>('library-drag-${checklist.id}'),
-                index: index,
-                child: Semantics(
-                  button: true,
-                  label: context.l10n.reorderItemTooltip,
-                  child: const SizedBox.square(
-                    dimension: AppLayout.headerHitTarget,
-                    child: Icon(Icons.reorder),
-                  ),
-                ),
+          endActionPane: ActionPane(
+            motion: const BehindMotion(),
+            extentRatio: 0.34,
+            children: [
+              SlidableAction(
+                onPressed: (_) async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogContext) {
+                      return AlertDialog(
+                        title: Text(context.l10n.deleteChecklistQuestion),
+                        content: Text(context.l10n.cannotUndo),
+                        actions: [
+                          TextButton(
+                            onPressed: () =>
+                                Navigator.of(dialogContext).pop(false),
+                            child: Text(context.l10n.cancel),
+                          ),
+                          TextButton(
+                            onPressed: () =>
+                                Navigator.of(dialogContext).pop(true),
+                            style: TextButton.styleFrom(
+                              foregroundColor: Theme.of(
+                                context,
+                              ).colorScheme.error,
+                            ),
+                            child: Text(context.l10n.delete),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+
+                  if (confirmed == true) {
+                    await state.deleteChecklist(checklist.id);
+                  }
+                },
+                backgroundColor: Theme.of(context).colorScheme.errorContainer,
+                foregroundColor: Theme.of(context).colorScheme.onErrorContainer,
+                label: context.l10n.delete,
+                borderRadius: BorderRadius.circular(AppLayout.cardRadius),
+                spacing: 0,
               ),
-            ),
+            ],
           ),
-        ],
+          child: _ChecklistRow(
+            rowId: checklist.id,
+            title: checklist.title,
+            hasReminder: checklist.hasActiveReminders,
+            checklist: checklist,
+            onTap: () => _openRun(state, checklist.id),
+          ),
+        ),
       ),
     );
+  }
+
+  Future<void> _openRun(AppState state, String id) async {
+    if (_openingRun) return;
+    _openingRun = true;
+    try {
+      await state.openForUse(id);
+      if (!mounted || !state.checklists.any((c) => c.id == id)) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => RunScreen(
+            checklistId: id,
+            hiddenResetMode: state.hiddenResetMode,
+          ),
+        ),
+      );
+    } finally {
+      _openingRun = false;
+    }
   }
 }
 
@@ -517,77 +532,127 @@ class _ChecklistRow extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.hasReminder = false,
-    this.reservesReorderSpace = false,
+    this.checklist,
   });
 
   final String rowId;
   final String title;
   final VoidCallback? onTap;
   final bool hasReminder;
-  final bool reservesReorderSpace;
+  final Checklist? checklist;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppLayout.cardRadius),
-        onTap: onTap,
-        child: Container(
-          key: ValueKey<String>('library-row-surface-$rowId'),
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(AppLayout.cardRadius),
-            border: Border.all(
-              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+    final c = checklist;
+    final l = context.l10n;
+    final active = c != null && c.run.started && !c.isReady;
+    final completed = c?.lastCompleted;
+    final action = active
+        ? l.resumeCheck
+        : (completed != null || c?.isReady == true)
+        ? l.checkAgain
+        : l.startCheck;
+    final detail = active
+        ? '${l.leftToCheck(c.remaining)} · ${l.startedCheck(checkTime(context, c.run.startedAt ?? c.run.updatedAt))}'
+        : completed == null
+        ? null
+        : l.lastChecked(checkTime(context, completed));
+    final heading = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            active ? c.runTitle : title,
+            textAlign: c == null ? TextAlign.center : TextAlign.start,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
             ),
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppLayout.cardPadding,
-              vertical: AppLayout.cardPadding,
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: reservesReorderSpace
-                        ? AppLayout.headerHitTarget
-                        : 0,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          title,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
+        ),
+        if (hasReminder) ...[
+          const SizedBox(width: AppLayout.space8),
+          Icon(
+            Icons.notifications_none_outlined,
+            key: ValueKey('library-reminder-$rowId'),
+            size: AppLayout.compactIconSize,
+            semanticLabel: l.reminderHeading,
+          ),
+        ],
+      ],
+    );
+    return Card(
+      key: ValueKey('library-row-surface-$rowId'),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppLayout.cardPadding),
+          child: c == null
+              ? Center(child: heading)
+              : LayoutBuilder(
+                  builder: (context, bounds) {
+                    final stacked =
+                        bounds.maxWidth < 245 ||
+                        MediaQuery.textScalerOf(context).scale(16) > 20;
+                    final description = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        heading,
+                        if (detail != null) ...[
+                          const SizedBox(height: AppLayout.space8),
+                          Text(
+                            detail,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
+                    );
+                    final link = Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            action,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: theme.colorScheme.primary,
+                            ),
                           ),
                         ),
-                      ),
-                      if (hasReminder) ...[
-                        const SizedBox(width: AppLayout.space8),
                         Icon(
-                          Icons.notifications_none_outlined,
-                          key: ValueKey<String>('library-reminder-$rowId'),
-                          size: AppLayout.compactIconSize,
-                          color: theme.colorScheme.onSurfaceVariant,
-                          semanticLabel: context.l10n.reminderHeading,
+                          Icons.chevron_right,
+                          size: 20,
+                          color: theme.colorScheme.primary,
                         ),
                       ],
-                    ],
-                  ),
+                    );
+                    if (stacked) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          description,
+                          const SizedBox(height: AppLayout.space8),
+                          link,
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: description),
+                        const SizedBox(width: AppLayout.space12),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: bounds.maxWidth * 0.4,
+                          ),
+                          child: link,
+                        ),
+                      ],
+                    );
+                  },
                 ),
-              ],
-            ),
-          ),
         ),
       ),
     );

@@ -10,3 +10,6 @@
 "Cancel" = "취소";
 "Reset" = "재설정";
 "Confirm reset" = "재설정 확인";
+"Check again" = "다시 확인";
+"Review changes on iPhone" = "iPhone에서 변경 사항 확인";
+"The list changed before your Watch synced. Check the affected items again." = "동기화 전에 목록이 변경되었습니다. 해당 항목을 다시 확인해 주세요.";

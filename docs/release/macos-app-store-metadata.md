@@ -36,7 +36,7 @@ Create a checklist once, run it whenever you need it, and see exactly what is le
 
 AllCheck is also available for iPhone. If you use the companion app on both your Mac and iPhone, checklist definitions can privately sync through iCloud. You can also use AllCheck entirely on one device. Current checklist runs, completion history, and reminders remain on the device where you use them.
 
-Schedule one-time or repeating reminders for the routines that matter. Review completion history to see when a checklist was finished and how often you have completed it. Share or duplicate a checklist when it is useful to start from an existing routine.
+Set a reminder, pick up where you left off, or start a fresh check. Add a one-time item like a gift for a friend, or keep it for every check. Review what you checked and when. Older records show the completion date and time.
 
 Use AllCheck in English, Simplified Chinese, Japanese, or Korean.
 
@@ -83,8 +83,8 @@ Suggested review path:
 
 1. Open any checklist from the library.
 2. Check items and confirm that the verdict changes from “Not ready” to “Ready”.
-3. Click the visible reset icon above the verdict bar.
-4. Confirm “Start over”.
+3. Click **View record** and check the saved steps and time.
+4. Click **Check again**. Confirm the new run starts with empty checkboxes.
 
 Private iCloud checklist sync is optional. Reviewers can use the app fully without being signed in to iCloud.
 ```

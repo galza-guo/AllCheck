@@ -10,3 +10,6 @@
 "Cancel" = "取消";
 "Reset" = "重置";
 "Confirm reset" = "确认重置";
+"Check again" = "重新检查";
+"Review changes on iPhone" = "请在 iPhone 上核对";
+"The list changed before your Watch synced. Check the affected items again." = "同步前清单已更改。请重新确认相关项目。";

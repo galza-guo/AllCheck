@@ -84,7 +84,7 @@ void main() {
     expect(find.text('About'), findsOneWidget);
     expect(find.text('Language'), findsOneWidget);
     expect(find.text('Reset behavior'), findsOneWidget);
-    expect(find.text('Replay onboarding'), findsOneWidget);
+    expect(find.text('Try the guided example'), findsOneWidget);
     expect(find.text('1.2.3 (4)'), findsOneWidget);
     expect(find.text('Version'), findsNothing);
     expect(

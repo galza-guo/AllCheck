@@ -204,12 +204,6 @@ abstract class AppLocalizations {
   /// **'Edit'**
   String get edit;
 
-  /// No description provided for @share.
-  ///
-  /// In en, this message translates to:
-  /// **'Share'**
-  String get share;
-
   /// No description provided for @ready.
   ///
   /// In en, this message translates to:
@@ -657,25 +651,25 @@ abstract class AppLocalizations {
   /// No description provided for @settingsReplayOnboarding.
   ///
   /// In en, this message translates to:
-  /// **'Replay onboarding'**
+  /// **'Try the guided example'**
   String get settingsReplayOnboarding;
 
   /// No description provided for @settingsReplayOnboardingDescription.
   ///
   /// In en, this message translates to:
-  /// **'Walk through the starter checklist again.'**
+  /// **'Practice on a sample list.'**
   String get settingsReplayOnboardingDescription;
 
   /// No description provided for @settingsReplayOnboardingQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Replay onboarding?'**
+  /// **'Try the guided example?'**
   String get settingsReplayOnboardingQuestion;
 
   /// No description provided for @settingsReplayOnboardingBody.
   ///
   /// In en, this message translates to:
-  /// **'This will restart the tutorial. Your checklists stay intact.'**
+  /// **'The example has its own list. Your checks and history stay as they are.'**
   String get settingsReplayOnboardingBody;
 
   /// No description provided for @settingsReplay.
@@ -747,13 +741,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsStoredLocally.
   ///
   /// In en, this message translates to:
-  /// **'Checklist definitions sync through your private iCloud storage. Runs, history, and reminders stay on this device.'**
+  /// **'Reusable lists sync through private iCloud. History and reminders stay on this device.'**
   String get settingsStoredLocally;
 
   /// No description provided for @privacyPolicyStoredLocally.
   ///
   /// In en, this message translates to:
-  /// **'Checklist definitions sync through your private iCloud storage. Current runs, completion history, and reminders remain on this device.'**
+  /// **'Reusable lists sync through private iCloud. History and reminders stay on this device.'**
   String get privacyPolicyStoredLocally;
 
   /// No description provided for @privacyPolicyNoAccounts.
@@ -780,11 +774,11 @@ abstract class AppLocalizations {
   /// **'Notification access is used only for checklist reminders you choose to schedule.'**
   String get privacyPolicyNotifications;
 
-  /// No description provided for @privacyPolicySharing.
+  /// No description provided for @privacyPolicyDevices.
   ///
   /// In en, this message translates to:
-  /// **'Sharing happens only when you choose Share and uses the system share sheet.'**
-  String get privacyPolicySharing;
+  /// **'Your paired Apple Watch receives the current checklist, including one-time items. The iPhone app icon menu shows the first four list names.'**
+  String get privacyPolicyDevices;
 
   /// No description provided for @supportVersionContext.
   ///
@@ -1085,6 +1079,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Font checked'**
   String get starterSendDocumentFontChecked;
+
+  /// No description provided for @addItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Add item'**
+  String get addItem;
+
+  /// No description provided for @thisTimeOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This time only'**
+  String get thisTimeOnly;
+
+  /// No description provided for @thisTime.
+  ///
+  /// In en, this message translates to:
+  /// **'This time'**
+  String get thisTime;
+
+  /// No description provided for @everyTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Every time'**
+  String get everyTime;
+
+  /// No description provided for @viewRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'View record'**
+  String get viewRecord;
+
+  /// No description provided for @addFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to future checks'**
+  String get addFuture;
+
+  /// No description provided for @futureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies from the next check. This record stays the same.'**
+  String get futureHint;
+
+  /// No description provided for @futureEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Item changes apply from the next check.'**
+  String get futureEdit;
+
+  /// No description provided for @futureSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to future checks'**
+  String get futureSaved;
+
+  /// No description provided for @alreadyOnList.
+  ///
+  /// In en, this message translates to:
+  /// **'Already on this list'**
+  String get alreadyOnList;
+
+  /// No description provided for @checkAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get checkAgain;
+
+  /// No description provided for @startCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get startCheck;
+
+  /// No description provided for @resumeCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get resumeCheck;
+
+  /// No description provided for @leftToCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} left'**
+  String leftToCheck(int count);
+
+  /// No description provided for @lastChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked {when}'**
+  String lastChecked(String when);
+
+  /// No description provided for @startedCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Started {when}'**
+  String startedCheck(String when);
+
+  /// No description provided for @dateOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Time only'**
+  String get dateOnly;
+
+  /// No description provided for @restarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Started over'**
+  String get restarted;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @closeDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'End tour'**
+  String get closeDemo;
+
+  /// No description provided for @actionOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get actionOptional;
+
+  /// No description provided for @listChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This checklist changed. Please reopen it.'**
+  String get listChanged;
 }
 
 class _AppLocalizationsDelegate

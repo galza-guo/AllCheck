@@ -1,3 +1,6 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
 #include "Generated.xcconfig"
 ARCHS[sdk=iphonesimulator*] = $(NATIVE_ARCH_ACTUAL)
+// An unsigned app has no CloudKit entitlements.
+ALLCHECK_SIGNING_NO = ALLCHECK_UNSIGNED
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(ALLCHECK_SIGNING_$(CODE_SIGNING_ALLOWED))

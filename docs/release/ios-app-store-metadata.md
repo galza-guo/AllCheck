@@ -41,7 +41,7 @@ AllCheck now includes an Apple Watch companion. View your checklists, check or u
 
 AllCheck is now also available for Mac. If you use the companion app on both your iPhone and Mac, checklist definitions can privately sync through iCloud. You can also use AllCheck entirely on one device. Current checklist runs, completion history, and reminders remain on the device where you use them.
 
-Schedule one-time or repeating reminders for the routines that matter. Review completion history to see when a checklist was finished and how often you have completed it. Share or duplicate a checklist when it is useful to start from an existing routine.
+Set a reminder, pick up where you left off, or start a fresh check. Add a one-time item like a gift for a friend, or keep it for every check. Review what you checked and when. Older records show the completion date and time.
 
 Use AllCheck in English, Simplified Chinese, Japanese, or Korean.
 
@@ -105,7 +105,7 @@ Based on the current app behavior:
 - Analytics: `No`
 - Advertising: `No`
 - Motion access: used only on-device for the optional shake-to-reset gesture
-- Sharing: only when initiated by the user through the system share sheet
+- Your paired Watch receives the current list, including one-time items.
 - iCloud: checklist definitions may sync through the user’s private CloudKit database; the developer cannot access a user’s private database
 
 Reconfirm these answers if app behavior changes before submission.
@@ -125,7 +125,7 @@ Provide both iPhone and Apple Watch screenshots for this release. Apple requires
 Capture at least these flows:
 
 1. Library screen with starter checklists
-2. Onboarding overlay on first launch
+2. Adding a one-time item to Leave Home
 3. Run screen in a ready state
 4. Edit screen while creating a checklist
 5. Settings screen with Privacy Policy and Support rows
@@ -156,8 +156,8 @@ Suggested review path:
 
 1. Open any checklist from the library.
 2. Check items and confirm the verdict changes from `Not ready` to `Ready`.
-3. Tap the visible reset icon above the verdict bar.
-4. Confirm `Start over`.
+3. Tap **View record** and check the saved steps and time.
+4. Tap **Check again**. Confirm the new run starts with empty checkboxes.
 
 Suggested Apple Watch review path:
 
@@ -169,7 +169,7 @@ Suggested Apple Watch review path:
 
 The Apple Watch companion views and updates current checklist runs. Creating and editing checklist definitions remains on iPhone.
 
-The app requests Motion access only to support the optional shake-to-reset gesture on supported iPhones. It requests notification access only when a user chooses to schedule a checklist reminder. Reviewers do not need to shake the device to test reset behavior. They can ignore or deny the motion permission and still use the visible reset icon.
+The app requests Motion access only to support the optional shake-to-reset gesture on supported iPhones. It requests notification access only when a user chooses to schedule a checklist reminder. Reviewers do not need to shake the device to test reset behavior. They can ignore or deny the motion permission and use the reset icon during an unfinished check.
 
 If needed, reviewers can also open Settings and change Reset behavior to `Long press`.
 

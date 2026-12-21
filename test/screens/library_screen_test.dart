@@ -17,9 +17,51 @@ import 'package:checklist/src/state/app_state.dart';
 import 'package:checklist/src/theme/app_layout.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets(
+    'Command and a number opens the corresponding list on Mac',
+    (tester) async {
+      final state = AppState.initialForTesting(starterChecklists());
+      await tester.pumpWidget(ChecklistApp(appState: state));
+      await tester.pumpAndSettle();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<RunScreen>(find.byType(RunScreen)).checklistId,
+        'send-email',
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
+  testWidgets('Check again keeps the last record and starts with no ticks', (
+    tester,
+  ) async {
+    final home = starterChecklists().first;
+    final state = AppState.initialForTesting([home]);
+    for (final item in home.items) {
+      await state.toggleItem(home.id, item.id);
+    }
+    await tester.pumpWidget(ChecklistApp(appState: state));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Checked '), findsOneWidget);
+    await tester.tap(find.text('Check again'));
+    await tester.pumpAndSettle();
+    expect(state.checklistById(home.id).checkedCount, 0);
+    expect(state.checklistById(home.id).records, hasLength(1));
+    await tester.tap(find.byKey(const ValueKey('completion-history-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('completion-history-item-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add to future checks'), findsOneWidget);
+    expect(find.text('Keys'), findsOneWidget);
+  });
+
   testWidgets('centers a short library list when it fits on one screen', (
     tester,
   ) async {
@@ -66,7 +108,7 @@ void main() {
     expect(firstRowTop - appBarBottom, lessThan(40));
   });
 
-  testWidgets('shows only checklist names on the library screen', (
+  testWidgets('shows Resume and the number left on an unfinished checklist', (
     tester,
   ) async {
     final checklist = _checklist(
@@ -89,8 +131,10 @@ void main() {
     expect(find.text('Completed once'), findsNothing);
     expect(
       tester.widget<Text>(find.text('Leave Home')).textAlign,
-      TextAlign.center,
+      TextAlign.start,
     );
+    expect(find.text("Resume"), findsOneWidget);
+    expect(find.textContaining("1 left"), findsOneWidget);
     expect(
       tester
           .getSize(
@@ -219,7 +263,7 @@ void main() {
     );
   });
 
-  testWidgets('supports swipe actions plus handle and long-press reordering', (
+  testWidgets('supports swipe actions and long-press reordering', (
     tester,
   ) async {
     final state = AppState.initialForTesting([
@@ -277,18 +321,16 @@ void main() {
       isNot(contains('Send Email')),
     );
 
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey<String>('library-drag-first')),
-        matching: find.byIcon(Icons.reorder),
+    expect(find.byIcon(Icons.reorder), findsNothing);
+    final gesture = await tester.startGesture(
+      tester.getCenter(
+        find.byKey(const ValueKey<String>('library-drag-first')),
       ),
-      findsOneWidget,
     );
-
-    await tester.drag(
-      find.byKey(const ValueKey<String>('library-drag-first')),
-      const Offset(0, 180),
-    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await gesture.moveBy(const Offset(0, 180));
+    await tester.pump(const Duration(milliseconds: 300));
+    await gesture.up();
     await tester.pumpAndSettle();
 
     expect(state.checklists.last.title, 'Leave Home');

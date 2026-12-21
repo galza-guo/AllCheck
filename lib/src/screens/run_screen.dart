@@ -8,7 +8,11 @@ import '../onboarding/onboarding_keys.dart';
 import '../shake_reset_controller.dart';
 import '../theme/app_layout.dart';
 import '../widgets/app_page.dart';
+import '../models/checklist_run.dart';
+import '../widgets/check_time.dart';
 import 'edit_screen.dart';
+import 'record_screen.dart';
+import 'run_item_sheet.dart';
 
 class RunScreen extends StatefulWidget {
   const RunScreen({
@@ -100,18 +104,40 @@ class _RunScreenState extends State<RunScreen>
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final checklist = state.checklistById(widget.checklistId);
+    final checklist = state.checklists
+        .where((c) => c.id == widget.checklistId)
+        .firstOrNull;
+    if (checklist == null) {
+      return Scaffold(
+        appBar: const AllCheckAppBar(),
+        body: Center(child: Text(context.l10n.listChanged)),
+      );
+    }
     final theme = Theme.of(context);
     final isOnboardingActive = state.isOnboardingActive;
     final progress = state.progressFor(widget.checklistId);
-    final hasCheckedItems = progress > 0;
+    final started = checklist.run.started;
+    final l = context.l10n;
+    final items = checklist.runItems;
+    final record = isOnboardingActive ? null : checklist.currentRecord;
+    final remaining = checklist.remaining;
+    final firstMissing = items
+        .where((i) => !checklist.run.checkedItemIds.contains(i.id))
+        .firstOrNull;
+    final summary = remaining == 1
+        ? '${l.leftToCheck(1)} · ${firstMissing!.label}'
+        : l.leftToCheck(remaining);
+    final showRemaining = !isOnboardingActive && !checklist.isReady && started;
+    final timestamp = checklist.isReady
+        ? checklist.run.completedAt
+        : checklist.run.startedAt;
     final progressColor = checklist.isReady
         ? theme.colorScheme.tertiary
         : theme.colorScheme.primary;
 
     return Scaffold(
       appBar: AllCheckAppBar(
-        title: Text(checklist.title),
+        title: Text(checklist.runTitle),
         actions: isOnboardingActive
             ? null
             : [
@@ -119,8 +145,7 @@ class _RunScreenState extends State<RunScreen>
                   key: const ValueKey<String>('completion-history-button'),
                   icon: const Icon(Icons.history_rounded),
                   tooltip: context.l10n.completionHistory,
-                  onPressed: () =>
-                      _showCompletionHistory(checklist.completionHistory),
+                  onPressed: () => _showCompletionHistory(checklist.records),
                 ),
                 IconButton(
                   icon: const Icon(Icons.edit_outlined),
@@ -146,7 +171,9 @@ class _RunScreenState extends State<RunScreen>
             bottom: false,
             child: AppContentFrame(
               child: ListView(
-                key: OnboardingKeys.runChecklistArea,
+                key: isOnboardingActive
+                    ? OnboardingKeys.runChecklistArea
+                    : null,
                 padding: const EdgeInsets.fromLTRB(
                   AppLayout.gutter,
                   AppLayout.space12,
@@ -154,57 +181,120 @@ class _RunScreenState extends State<RunScreen>
                   _RunVerdictFooter.listBottomPadding,
                 ),
                 children: [
-                  for (
-                    var index = 0;
-                    index < checklist.items.length;
-                    index += 1
-                  ) ...[
-                    Builder(
-                      builder: (context) {
-                        final item = checklist.items[index];
-                        final row = _ChecklistItemRow(
-                          itemId: item.id,
-                          label: item.label,
-                          checked: state.isItemChecked(
-                            widget.checklistId,
-                            item.id,
+                  Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        for (final (index, item) in items.indexed) ...[
+                          if (index > 0) const _ItemDivider(),
+                          KeyedSubtree(
+                            key: isOnboardingActive && index == 0
+                                ? OnboardingKeys.runFirstItemRow
+                                : ValueKey(item.id),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _ChecklistItemRow(
+                                    itemId: item.id,
+                                    label: item.label,
+                                    checked: checklist.run.checkedItemIds
+                                        .contains(item.id),
+                                    onToggle:
+                                        state.onboardingAllowsItemTap(
+                                          checklist.id,
+                                          item.id,
+                                        )
+                                        ? () => state.toggleItem(
+                                            checklist.id,
+                                            item.id,
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                                if (checklist.run.addedIds.contains(item.id))
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      right: AppLayout.space8,
+                                    ),
+                                    child: TextButton(
+                                      key: ValueKey('scope-${item.id}'),
+                                      onPressed: () => showRunItemSheet(
+                                        context,
+                                        checklist,
+                                        item: item,
+                                      ),
+                                      child: Text(
+                                        checklist.run.temporaryIds.contains(
+                                              item.id,
+                                            )
+                                            ? l.thisTime
+                                            : l.everyTime,
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                          onToggle:
-                              state.onboardingAllowsItemTap(
-                                widget.checklistId,
-                                item.id,
-                              )
-                              ? () => state.toggleItem(
-                                  widget.checklistId,
-                                  item.id,
-                                )
-                              : null,
-                        );
-
-                        if (index == 0 && widget.checklistId == 'leave-home') {
-                          return KeyedSubtree(
-                            key: OnboardingKeys.runFirstItemRow,
-                            child: row,
-                          );
-                        }
-
-                        return row;
-                      },
+                        ],
+                        if (!isOnboardingActive) ...[
+                          const _ItemDivider(),
+                          InkWell(
+                            key: const ValueKey('add-run-item'),
+                            onTap: () => showRunItemSheet(context, checklist),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppLayout.cardPadding,
+                                vertical: AppLayout.space16,
+                              ),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 36,
+                                    child: Icon(
+                                      Icons.add,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppLayout.space12),
+                                  Expanded(
+                                    child: Text(
+                                      l.addItem,
+                                      style: theme.textTheme.bodyLarge
+                                          ?.copyWith(
+                                            color: theme.colorScheme.primary,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: AppLayout.space16),
-                  ],
+                  ),
                 ],
               ),
             ),
           ),
           _RunVerdictFooter(
-            targetKey: OnboardingKeys.runVerdictBar,
-            verdictLabel: checklist.isReady
-                ? context.l10n.readyTo(checklist.actionLabel)
-                : context.l10n.notReadyTo(checklist.actionLabel),
-            emphasizedLabel: checklist.isReady
-                ? context.l10n.ready
-                : context.l10n.notReady,
+            targetKey: isOnboardingActive ? OnboardingKeys.runVerdictBar : null,
+            verdictLabel: showRemaining
+                ? summary
+                : state.verdictFor(checklist.id, l),
+            emphasizedLabel: showRemaining
+                ? l.leftToCheck(remaining)
+                : checklist.isReady
+                ? l.ready
+                : l.notReady,
+            detail: isOnboardingActive
+                ? null
+                : timestamp != null
+                ? (checklist.isReady
+                      ? l.lastChecked(checkTime(context, timestamp))
+                      : l.startedCheck(checkTime(context, timestamp)))
+                : null,
             progress: progress,
             progressColor: progressColor,
             progressBackgroundColor: theme.colorScheme.surfaceContainerHighest,
@@ -213,9 +303,16 @@ class _RunScreenState extends State<RunScreen>
             onLongPress: _usesLongPressReset
                 ? () => _handleStartOver(checklist.id)
                 : null,
-            startOverAction: hasCheckedItems
+            startOverAction: record != null
+                ? TextButton(
+                    onPressed: () => _showRecord(record),
+                    child: Text(l.viewRecord),
+                  )
+                : started
                 ? KeyedSubtree(
-                    key: OnboardingKeys.runResetButton,
+                    key: isOnboardingActive
+                        ? OnboardingKeys.runResetButton
+                        : null,
                     child: _StartOverIconButton(
                       turns: _startOverTurns,
                       onPressed: () => _handleStartOver(checklist.id),
@@ -261,7 +358,12 @@ class _RunScreenState extends State<RunScreen>
     }
 
     final state = AppScope.of(context);
-    if (state.progressFor(checklistId) == 0) {
+    final original = state.checklists
+        .where((c) => c.id == checklistId)
+        .firstOrNull;
+    if (original == null ||
+        !original.run.started ||
+        ModalRoute.of(context)?.isCurrent == false) {
       return;
     }
 
@@ -281,6 +383,10 @@ class _RunScreenState extends State<RunScreen>
         }
       }
 
+      if (state.checklists.where((c) => c.id == checklistId).firstOrNull?.run !=
+          original.run) {
+        return;
+      }
       _startOverController.forward(from: 0);
       await state.startOver(checklistId);
       if (!mounted) {
@@ -289,6 +395,18 @@ class _RunScreenState extends State<RunScreen>
 
       if (shouldSkipConfirmation) {
         Navigator.of(context).pop();
+      } else if (!original.isReady) {
+        final replacement = state.checklistById(checklistId).run.id;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(context.l10n.restarted),
+            action: SnackBarAction(
+              label: context.l10n.undo,
+              onPressed: () =>
+                  state.undoRestart(checklistId, original.run, replacement),
+            ),
+          ),
+        );
       }
     } finally {
       _isStartOverPromptOpen = false;
@@ -343,7 +461,19 @@ class _RunScreenState extends State<RunScreen>
     );
   }
 
-  Future<void> _showCompletionHistory(List<DateTime> completionHistory) {
+  void _showRecord(CompletionRecord record) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ScaffoldMessenger(
+          child: RecordScreen(checklistId: widget.checklistId, record: record),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showCompletionHistory(
+    List<CompletionRecord> completionHistory,
+  ) {
     return showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -396,7 +526,8 @@ class _RunScreenState extends State<RunScreen>
                         itemCount: newestFirst.length,
                         separatorBuilder: (_, _) => const Divider(height: 1),
                         itemBuilder: (context, index) {
-                          final completedAt = newestFirst[index].toLocal();
+                          final record = newestFirst[index];
+                          final completedAt = record.time.toLocal();
                           final date = materialL10n.formatFullDate(completedAt);
                           final time = materialL10n.formatTimeOfDay(
                             TimeOfDay.fromDateTime(completedAt),
@@ -408,6 +539,11 @@ class _RunScreenState extends State<RunScreen>
                             contentPadding: EdgeInsets.zero,
                             leading: const Icon(Icons.check_circle_outline),
                             title: Text(date),
+                            subtitle: Text(record.title ?? l10n.dateOnly),
+                            onTap: () {
+                              Navigator.pop(sheetContext);
+                              _showRecord(record);
+                            },
                             trailing: Text(time),
                           );
                         },
@@ -459,6 +595,16 @@ class _StartOverIconButton extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ItemDivider extends StatelessWidget {
+  const _ItemDivider();
+  @override
+  Widget build(BuildContext context) => const Divider(
+    height: 1,
+    indent: AppLayout.cardPadding,
+    endIndent: AppLayout.cardPadding,
+  );
 }
 
 class _ChecklistItemRow extends StatefulWidget {
@@ -547,8 +693,7 @@ class _ChecklistItemRowState extends State<_ChecklistItemRow>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    return MergeSemantics(
       child: InkWell(
         key: ValueKey<String>('checklist-item-row-${widget.itemId}'),
         splashFactory: NoSplash.splashFactory,
@@ -559,7 +704,7 @@ class _ChecklistItemRowState extends State<_ChecklistItemRow>
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppLayout.cardPadding,
-            vertical: AppLayout.space16,
+            vertical: AppLayout.space12,
           ),
           child: Row(
             children: [
@@ -683,6 +828,7 @@ class _AnimatedChecklistLabel extends StatelessWidget {
 class _RunVerdictFooter extends StatelessWidget {
   const _RunVerdictFooter({
     this.targetKey,
+    this.detail,
     required this.verdictLabel,
     required this.emphasizedLabel,
     required this.progress,
@@ -697,6 +843,7 @@ class _RunVerdictFooter extends StatelessWidget {
   static const listBottomPadding = 192.0;
 
   final Key? targetKey;
+  final String? detail;
   final String verdictLabel;
   final String emphasizedLabel;
   final double progress;
@@ -739,6 +886,7 @@ class _RunVerdictFooter extends StatelessWidget {
               ),
               child: _BottomLine(
                 targetKey: targetKey,
+                detail: detail,
                 verdictLabel: verdictLabel,
                 emphasizedLabel: emphasizedLabel,
                 progress: progress,
@@ -759,6 +907,7 @@ class _RunVerdictFooter extends StatelessWidget {
 class _BottomLine extends StatelessWidget {
   const _BottomLine({
     this.targetKey,
+    this.detail,
     required this.verdictLabel,
     required this.emphasizedLabel,
     required this.progress,
@@ -770,6 +919,7 @@ class _BottomLine extends StatelessWidget {
   });
 
   final Key? targetKey;
+  final String? detail;
   final String verdictLabel;
   final String emphasizedLabel;
   final double progress;
@@ -810,12 +960,22 @@ class _BottomLine extends StatelessWidget {
               key: const ValueKey<String>('run-verdict-row'),
               children: [
                 Expanded(
-                  child: Text.rich(
-                    verdictSpan,
-                    key: const ValueKey<String>('run-verdict'),
-                    textAlign: TextAlign.start,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text.rich(
+                        verdictSpan,
+                        key: const ValueKey<String>('run-verdict'),
+                        textAlign: TextAlign.start,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (detail != null)
+                        Text(
+                          detail!,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                    ],
                   ),
                 ),
                 if (trailingAction != null) ...[

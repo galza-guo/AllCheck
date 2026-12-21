@@ -35,7 +35,7 @@ class AppState extends ChangeNotifier {
        _reminderScheduler = reminderScheduler,
        _syncCoordinator = syncCoordinator,
        _needsInitialCloudMerge = freshInstall,
-       _checklists = List<Checklist>.from(checklists),
+       _library = List<Checklist>.from(checklists),
        _onboardingProgress = _normalizedOnboardingProgress(
          checklists: checklists,
          onboardingProgress: onboardingProgress,
@@ -47,7 +47,12 @@ class AppState extends ChangeNotifier {
   final AppPreferencesRepository _preferencesRepository;
   final ChecklistReminderScheduler _reminderScheduler;
   final ChecklistSyncCoordinator? _syncCoordinator;
-  final List<Checklist> _checklists;
+  final List<Checklist> _library;
+  List<Checklist>? _practice;
+  List<Checklist> get _checklists => _practice ?? _library;
+  List<Checklist> get deviceLibrary => List.unmodifiable(_library);
+  bool get isPracticing => _practice != null;
+
   bool _needsInitialCloudMerge;
   bool _syncInProgress = false;
   bool _syncRequested = false;
@@ -90,23 +95,30 @@ class AppState extends ChangeNotifier {
     final storedChecklists = await resolvedRepository.loadAll();
     final preferences = await resolvedPreferencesRepository.loadPreferences();
     final onboardingProgress = preferences.onboardingProgress;
-    final initialChecklists = storedChecklists.isEmpty
+    final freshInstall = !resolvedRepository.initialized;
+    final initialChecklists = freshInstall
         ? starterChecklists(
-            resolveAppLocalizations(
-              preferences.locale ?? PlatformDispatcher.instance.locale,
-            ),
-          )
+                resolveAppLocalizations(
+                  preferences.locale ?? PlatformDispatcher.instance.locale,
+                ),
+              )
+              .map(
+                (sample) => sample.copyWith(
+                  run: ChecklistRun(
+                    checkedItemIds: {},
+                    updatedAt: DateTime.now(),
+                  ),
+                ),
+              )
+              .toList()
         : storedChecklists;
-    final normalizedOnboardingProgress = _normalizedOnboardingProgress(
-      checklists: initialChecklists,
-      onboardingProgress: onboardingProgress,
-    );
-
-    if (storedChecklists.isEmpty) {
+    // The optional demonstration never resumes on top of a real library.
+    const normalizedOnboardingProgress = OnboardingProgress.completed;
+    if (freshInstall) {
       await resolvedRepository.saveAll(initialChecklists);
     }
 
-    if (normalizedOnboardingProgress != onboardingProgress) {
+    if (!onboardingProgress.hasSeenOnboarding) {
       await resolvedPreferencesRepository.savePreferences(
         preferences.copyWith(onboardingProgress: normalizedOnboardingProgress),
       );
@@ -119,7 +131,7 @@ class AppState extends ChangeNotifier {
       onboardingProgress: normalizedOnboardingProgress,
       reminderScheduler: reminderScheduler,
       syncCoordinator: syncCoordinator,
-      freshInstall: storedChecklists.isEmpty,
+      freshInstall: freshInstall,
       localeMode: preferences.localeMode,
       hiddenResetMode: preferences.hiddenResetMode,
     );
@@ -220,23 +232,29 @@ class AppState extends ChangeNotifier {
 
   double progressFor(String checklistId) {
     final checklist = checklistById(checklistId);
-    if (checklist.items.isEmpty) {
+    if (checklist.runItems.isEmpty) {
       return 0;
     }
 
-    return checklist.checkedCount / checklist.items.length;
+    return checklist.checkedCount / checklist.runItems.length;
   }
 
   String progressLabelFor(String checklistId, AppLocalizations l10n) {
     final checklist = checklistById(checklistId);
-    return l10n.progressLabel(checklist.checkedCount, checklist.items.length);
+    return l10n.progressLabel(
+      checklist.checkedCount,
+      checklist.runItems.length,
+    );
   }
 
   String verdictFor(String checklistId, AppLocalizations l10n) {
     final checklist = checklistById(checklistId);
+    if (checklist.runAction.isEmpty) {
+      return checklist.isReady ? l10n.ready : l10n.notReady;
+    }
     return checklist.isReady
-        ? l10n.readyTo(checklist.actionLabel)
-        : l10n.notReadyTo(checklist.actionLabel);
+        ? l10n.readyTo(checklist.runAction)
+        : l10n.notReadyTo(checklist.runAction);
   }
 
   String stateLabelFor(String checklistId, AppLocalizations l10n) {
@@ -282,6 +300,7 @@ class AppState extends ChangeNotifier {
     bool isChecked, {
     DateTime? changedAt,
     bool rejectStaleChange = false,
+    String? runId,
   }) async {
     if (!onboardingAllowsItemTap(checklistId, itemId)) {
       return false;
@@ -295,43 +314,53 @@ class AppState extends ChangeNotifier {
     }
 
     final checklist = _checklists[checklistIndex];
-    if (!checklist.items.any((item) => item.id == itemId)) {
+    if (runId != null && runId != checklist.run.id) return false;
+    if (!checklist.runItems.any((item) => item.id == itemId)) {
       return false;
     }
 
-    final effectiveChangedAt = changedAt ?? DateTime.now();
+    final now = changedAt ?? DateTime.now();
+    final run = checklist.run;
+    final last = run.changedAt[itemId] ?? run.boundary;
+    final wasChecked = run.checkedItemIds.contains(itemId);
     if (rejectStaleChange &&
-        effectiveChangedAt.isBefore(checklist.run.updatedAt)) {
+        (now.isBefore(last) ||
+            (now.isAtSameMomentAs(last) &&
+                isChecked &&
+                !wasChecked &&
+                run.changedAt.containsKey(itemId)))) {
       return false;
     }
-
-    final wasChecked = checklist.run.checkedItemIds.contains(itemId);
     if (wasChecked == isChecked) {
+      // A newer confirmation of the same value also supersedes older taps.
+      if (rejectStaleChange && now.isAfter(last)) {
+        _replaceChecklist(
+          checklist.copyWith(
+            run: run.copyWith(
+              changedAt: {...run.changedAt, itemId: now},
+              updatedAt: now.isAfter(run.updatedAt) ? now : run.updatedAt,
+            ),
+          ),
+        );
+        await _persist(saveChecklists: true, syncDefinitions: false);
+      }
       return true;
     }
-
-    final nextCheckedIds = Set<String>.from(checklist.run.checkedItemIds);
+    final checked = {...run.checkedItemIds};
     if (isChecked) {
-      nextCheckedIds.add(itemId);
+      checked.add(itemId);
     } else {
-      nextCheckedIds.remove(itemId);
+      checked.remove(itemId);
     }
-
-    final completesCurrentRun =
-        checklist.run.completedAt == null &&
-        checklist.items.isNotEmpty &&
-        nextCheckedIds.length == checklist.items.length;
-    final updatedChecklist = checklist.copyWith(
-      run: ChecklistRun(
-        checkedItemIds: nextCheckedIds,
-        updatedAt: effectiveChangedAt,
-        completedAt: completesCurrentRun
-            ? effectiveChangedAt
-            : checklist.run.completedAt,
-      ),
-      completionHistory: completesCurrentRun
-          ? <DateTime>[...checklist.completionHistory, effectiveChangedAt]
-          : checklist.completionHistory,
+    final updatedChecklist = checklist.applyRun(
+      checklist
+          .snapshot(now)
+          .copyWith(
+            checkedItemIds: checked,
+            updatedAt: now.isAfter(run.updatedAt) ? now : run.updatedAt,
+            changedAt: {...run.changedAt, itemId: now},
+          ),
+      practice: isOnboardingActive,
     );
     _replaceChecklist(updatedChecklist);
     final didAdvanceOnboarding = _advanceOnboardingAfterToggle(
@@ -339,7 +368,11 @@ class AppState extends ChangeNotifier {
       itemId: itemId,
       updatedChecklist: updatedChecklist,
     );
-    await _persist(saveChecklists: true, savePreferences: didAdvanceOnboarding);
+    await _persist(
+      saveChecklists: !isOnboardingActive,
+      savePreferences: didAdvanceOnboarding,
+      syncDefinitions: false,
+    );
     return true;
   }
 
@@ -360,39 +393,151 @@ class AppState extends ChangeNotifier {
       );
     }
 
-    await _persist(saveChecklists: true, savePreferences: didAdvanceOnboarding);
+    await _persist(
+      saveChecklists: !isOnboardingActive,
+      savePreferences: didAdvanceOnboarding,
+      syncDefinitions: false,
+    );
+  }
+
+  Future<void> openForUse(String id) async {
+    if (!isOnboardingActive && checklistById(id).isReady) await startOver(id);
+  }
+
+  Future<void> undoRestart(
+    String id,
+    ChecklistRun previous,
+    String replacementId,
+  ) async {
+    final current = _library.where((c) => c.id == id).firstOrNull;
+    if (current == null ||
+        current.run.id != replacementId ||
+        current.run.started ||
+        isOnboardingActive) {
+      return;
+    }
+    final now = DateTime.now();
+    _replaceChecklist(
+      current.copyWith(
+        run: previous.copyWith(
+          id: _newId('run'),
+          updatedAt: now,
+          boundary: now,
+          changedAt: {},
+        ),
+      ),
+    );
+    await _persist(saveChecklists: true, syncDefinitions: false);
   }
 
   Future<bool> resetChecklistFromWatch(
     String checklistId, {
     DateTime? changedAt,
+    String? runId,
+    String? nextRunId,
   }) async {
-    if (!_allowsResetForChecklist(checklistId)) {
-      return false;
-    }
-
-    final checklistIndex = _checklists.indexWhere(
-      (candidate) => candidate.id == checklistId,
-    );
-    if (checklistIndex == -1) {
-      return false;
-    }
-
-    final checklist = _checklists[checklistIndex];
-    final effectiveChangedAt = changedAt ?? DateTime.now();
-    if (effectiveChangedAt.isBefore(checklist.run.updatedAt)) {
-      return false;
-    }
-    if (checklist.run.checkedItemIds.isEmpty) {
-      return true;
-    }
-
+    if (isOnboardingActive) return false;
+    final checklist = _library.where((c) => c.id == checklistId).firstOrNull;
+    if (checklist == null) return false;
+    if (nextRunId != null && checklist.run.id == nextRunId) return true;
+    if (runId != null && checklist.run.id != runId) return false;
+    final when = changedAt ?? DateTime.now();
+    if (when.isBefore(checklist.run.updatedAt)) return false;
     _replaceChecklist(
       checklist.copyWith(
         run: ChecklistRun(
-          checkedItemIds: const <String>{},
-          updatedAt: effectiveChangedAt,
+          id: nextRunId ?? _newId('run'),
+          checkedItemIds: {},
+          updatedAt: when,
         ),
+      ),
+    );
+    await _persist(saveChecklists: true, syncDefinitions: false);
+    return true;
+  }
+
+  /// Inline changes apply to this occasion. Only explicit "Every time"
+  /// changes are also written to the reusable definition.
+  Future<bool> saveRunItem(
+    String id, {
+    required String runId,
+    required String label,
+    required bool keep,
+    String? itemId,
+    bool remove = false,
+  }) async {
+    final c = _checklists.where((c) => c.id == id).firstOrNull;
+    if (c == null || c.run.id != runId || isOnboardingActive) return false;
+    final text = label.trim();
+    final key = itemId ?? _newId('item');
+    final now = DateTime.now();
+    final run = c.snapshot(now);
+    if (itemId != null && !run.addedIds.contains(key)) return false;
+    if (!remove &&
+        (text.isEmpty ||
+            c.runItems.any((i) => i.id != key && i.label == text))) {
+      return false;
+    }
+    final existing = c.runItems.where((i) => i.id == key).firstOrNull;
+    final wasPermanent = existing != null && !run.temporaryIds.contains(key);
+    final permanent = keep && !remove;
+    final definitionChanged = wasPermanent || permanent;
+    if (permanent && c.items.any((i) => i.id != key && i.label == text)) {
+      return false;
+    }
+    if (wasPermanent &&
+        !c.items.any((i) => i.id == key && i.label == existing.label)) {
+      return false;
+    }
+    final item = ChecklistItem(id: key, label: text);
+    List<ChecklistItem> replace(List<ChecklistItem> source, bool include) => [
+      for (final old in source)
+        if (old.id != key) old else if (include) item,
+      if (include && !source.any((i) => i.id == key)) item,
+    ];
+    final items = replace(c.runItems, !remove);
+    final definition = replace(c.items, permanent);
+    if (items.isEmpty || definition.isEmpty) return false;
+    final checked = {...run.checkedItemIds};
+    if (remove || existing?.label != text) checked.remove(key);
+    final temporary = {...run.temporaryIds}..remove(key);
+    final added = {...run.addedIds}..remove(key);
+    if (!remove) {
+      added.add(key);
+      if (!keep) temporary.add(key);
+    }
+    final updated = c.applyRun(
+      run.copyWith(
+        items: items,
+        checkedItemIds: checked,
+        updatedAt: now,
+        addedIds: added,
+        temporaryIds: temporary,
+        changedAt: {...run.changedAt, key: now},
+      ),
+    );
+    _replaceChecklist(updated.copyWith(items: definition));
+    await _persist(saveChecklists: true, syncDefinitions: definitionChanged);
+    return true;
+  }
+
+  Future<bool> addToFutureChecks(String id, String label) async {
+    final c = _library.where((c) => c.id == id).firstOrNull;
+    final text = label.trim();
+    if (c == null ||
+        isOnboardingActive ||
+        text.isEmpty ||
+        c.items.any((i) => i.label == text)) {
+      return false;
+    }
+    _replaceChecklist(
+      c.withDefinition(
+        title: c.title,
+        actionLabel: c.actionLabel,
+        items: [
+          ...c.items,
+          ChecklistItem(id: _newId('item'), label: text),
+        ],
       ),
     );
     await _persist(saveChecklists: true);
@@ -437,6 +582,7 @@ class AppState extends ChangeNotifier {
       return;
     }
 
+    _practice = null;
     await _setOnboardingProgress(
       _onboardingProgress.copyWith(
         hasSeenOnboarding: true,
@@ -465,23 +611,15 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> replayOnboarding() async {
-    final checklistIndex = _checklists.indexWhere(
-      (checklist) => checklist.id == _onboardingChecklistId,
+    _practice = starterChecklists(
+      resolveAppLocalizations(locale ?? PlatformDispatcher.instance.locale),
     );
-    final needsStarterRestore =
-        checklistIndex == -1 || _checklists[checklistIndex].items.isEmpty;
+    await _setOnboardingProgress(OnboardingProgress.firstLaunch);
+  }
 
-    if (needsStarterRestore) {
-      final starterChecklist = _starterOnboardingChecklist;
-      if (checklistIndex == -1) {
-        _checklists.insert(0, starterChecklist);
-      } else {
-        _checklists[checklistIndex] = starterChecklist;
-      }
-    }
-
-    _onboardingProgress = OnboardingProgress.firstLaunch;
-    await _persist(saveChecklists: needsStarterRestore, savePreferences: true);
+  Future<void> dismissPractice() async {
+    _practice = null;
+    await _setOnboardingProgress(OnboardingProgress.completed);
   }
 
   Future<Checklist> createChecklist({
@@ -506,23 +644,34 @@ class AppState extends ChangeNotifier {
     required String title,
     required String actionLabel,
     required List<String> itemLabels,
+    List<String>? itemIds,
   }) async {
     final checklist = checklistById(checklistId);
-    final updatedItems = _buildItems(itemLabels);
-    final preservedCheckedIds = _matchCheckedItemsByLabel(
-      existingChecklist: checklist,
-      updatedItems: updatedItems,
-    );
+    final oldIds = checklist.items.map((i) => i.id).toSet();
+    final updatedItems = <ChecklistItem>[];
+    for (final (index, label) in itemLabels.indexed) {
+      if (label.trim().isEmpty) continue;
+      final id = itemIds == null
+          ? checklist.items
+                .where(
+                  (item) =>
+                      item.label == label.trim() && oldIds.contains(item.id),
+                )
+                .firstOrNull
+                ?.id
+          : itemIds[index];
+      updatedItems.add(
+        ChecklistItem(
+          id: id != null && oldIds.remove(id) ? id : _newId('item'),
+          label: label.trim(),
+        ),
+      );
+    }
     _replaceChecklist(
-      checklist.copyWith(
+      checklist.withDefinition(
         title: title.trim(),
         actionLabel: actionLabel.trim(),
         items: updatedItems,
-        run: ChecklistRun(
-          checkedItemIds: preservedCheckedIds,
-          updatedAt: DateTime.now(),
-          completedAt: checklist.run.completedAt,
-        ),
       ),
     );
     await _persist(saveChecklists: true);
@@ -547,7 +696,7 @@ class AppState extends ChangeNotifier {
     final previous = checklistById(checklistId);
     final next = previous.copyWith(reminders: reminders);
     _replaceChecklist(next);
-    await _persist(saveChecklists: true);
+    await _persist(saveChecklists: true, syncDefinitions: false);
 
     try {
       return await _reminderScheduler.replace(previous, next);
@@ -603,9 +752,10 @@ class AppState extends ChangeNotifier {
   Future<void> _persist({
     bool saveChecklists = false,
     bool savePreferences = false,
+    bool syncDefinitions = true,
   }) async {
     if (saveChecklists) {
-      await _repository.saveAll(_checklists);
+      await _repository.saveAll(_library);
     }
 
     if (savePreferences) {
@@ -619,7 +769,7 @@ class AppState extends ChangeNotifier {
     }
 
     notifyListeners();
-    if (saveChecklists) {
+    if (saveChecklists && syncDefinitions) {
       unawaited(syncNow());
     }
   }
@@ -638,7 +788,7 @@ class AppState extends ChangeNotifier {
     try {
       do {
         _syncRequested = false;
-        final beforeSync = List<Checklist>.from(_checklists);
+        final beforeSync = List<Checklist>.from(_library);
         final merged = await coordinator.synchronize(
           beforeSync,
           freshInstall: _needsInitialCloudMerge,
@@ -648,25 +798,31 @@ class AppState extends ChangeNotifier {
           final reconciled = _reconcileSyncResult(
             beforeSync: beforeSync,
             synced: merged,
-            current: _checklists,
+            current: _library,
           );
-          _checklists
+          _library
             ..clear()
             ..addAll(reconciled);
-          await _repository.saveAll(_checklists);
-          final normalizedOnboarding = _normalizedOnboardingProgress(
-            checklists: _checklists,
-            onboardingProgress: _onboardingProgress,
-          );
-          if (normalizedOnboarding != _onboardingProgress) {
-            _onboardingProgress = normalizedOnboarding;
-            await _preferencesRepository.savePreferences(
-              AppPreferences(
-                onboardingProgress: _onboardingProgress,
-                localeMode: localeMode,
-                hiddenResetMode: hiddenResetMode,
-              ),
-            );
+          await _repository.saveAll(_library);
+          for (final before in beforeSync.where(
+            (c) => c.reminders.isNotEmpty,
+          )) {
+            final after = reconciled
+                .where((c) => c.id == before.id)
+                .firstOrNull;
+            try {
+              if (after == null) {
+                await _reminderScheduler.cancel(before);
+              } else if (after.title != before.title) {
+                await _reminderScheduler.replace(
+                  before,
+                  after,
+                  requestPermission: false,
+                );
+              }
+            } catch (_) {
+              // A notification failure must not roll back a library refresh.
+            }
           }
           notifyListeners();
         }
@@ -722,33 +878,31 @@ class AppState extends ChangeNotifier {
 
     for (final syncedChecklist in synced) {
       if (!result.any((item) => item.id == syncedChecklist.id) &&
+          !beforeById.containsKey(syncedChecklist.id) &&
           !currentById.containsKey(syncedChecklist.id)) {
         result.add(syncedChecklist);
       }
     }
     for (final currentChecklist in current) {
       if (!result.any((item) => item.id == currentChecklist.id) &&
-          !beforeById.containsKey(currentChecklist.id)) {
+          (!beforeById.containsKey(currentChecklist.id) ||
+              !_sameDefinition(
+                currentChecklist,
+                beforeById[currentChecklist.id]!,
+              ) ||
+              currentChecklist.run != beforeById[currentChecklist.id]!.run)) {
         result.add(currentChecklist);
       }
     }
     return result;
   }
 
-  Checklist _preserveLocalActivity(Checklist synced, Checklist local) {
-    return synced.copyWith(
-      run: ChecklistRun(
-        checkedItemIds: _matchCheckedItemsByLabel(
-          existingChecklist: local,
-          updatedItems: synced.items,
-        ),
-        updatedAt: local.run.updatedAt,
-        completedAt: local.run.completedAt,
-      ),
-      completionHistory: local.completionHistory,
-      reminders: local.reminders,
-    );
-  }
+  Checklist _preserveLocalActivity(Checklist synced, Checklist local) =>
+      local.withDefinition(
+        title: synced.title,
+        actionLabel: synced.actionLabel,
+        items: synced.items,
+      );
 
   bool _sameDefinition(Checklist left, Checklist right) {
     if (left.title != right.title ||
@@ -785,51 +939,16 @@ class AppState extends ChangeNotifier {
   }
 
   ChecklistRun _freshRun() {
-    return ChecklistRun(checkedItemIds: <String>{}, updatedAt: DateTime.now());
-  }
-
-  Set<String> _matchCheckedItemsByLabel({
-    required Checklist existingChecklist,
-    required List<ChecklistItem> updatedItems,
-  }) {
-    final checkedLabelCounts = <String, int>{};
-
-    for (final item in existingChecklist.items) {
-      if (!existingChecklist.run.checkedItemIds.contains(item.id)) {
-        continue;
-      }
-
-      checkedLabelCounts.update(
-        item.label,
-        (count) => count + 1,
-        ifAbsent: () => 1,
-      );
-    }
-
-    final preservedCheckedIds = <String>{};
-
-    for (final item in updatedItems) {
-      final remaining = checkedLabelCounts[item.label] ?? 0;
-      if (remaining <= 0) {
-        continue;
-      }
-
-      preservedCheckedIds.add(item.id);
-      checkedLabelCounts[item.label] = remaining - 1;
-    }
-
-    return preservedCheckedIds;
+    return ChecklistRun(
+      id: _newId('run'),
+      checkedItemIds: <String>{},
+      updatedAt: DateTime.now(),
+    );
   }
 
   String _newId(String prefix) {
     _idCounter += 1;
     return '$prefix-${DateTime.now().microsecondsSinceEpoch}-$_idCounter';
-  }
-
-  Checklist get _starterOnboardingChecklist {
-    return starterChecklists().firstWhere(
-      (checklist) => checklist.id == _onboardingChecklistId,
-    );
   }
 
   bool _advanceOnboardingAfterToggle({

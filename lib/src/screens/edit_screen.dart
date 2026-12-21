@@ -84,6 +84,8 @@ class _EditScreenState extends State<EditScreen> {
   final List<_EditableItem> _items = [];
 
   bool _didLoad = false;
+  bool _saving = false;
+  bool _futureOnly = false;
   bool _showItemError = false;
   bool _showReminderError = false;
   bool _allowPop = false;
@@ -106,6 +108,7 @@ class _EditScreenState extends State<EditScreen> {
     _didLoad = true;
     if (widget.checklistId != null) {
       final checklist = AppScope.of(context).checklistById(widget.checklistId!);
+      _futureOnly = checklist.run.started;
       _titleController.text = checklist.title;
       _actionController.text = checklist.actionLabel;
       _reminders.addAll(checklist.reminders.map(_normalizeReminderForEditor));
@@ -198,6 +201,16 @@ class _EditScreenState extends State<EditScreen> {
                 header: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (_futureOnly)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: AppLayout.space16,
+                        ),
+                        child: Text(
+                          context.l10n.futureEdit,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
                     KeyedSubtree(
                       key: OnboardingKeys.editTitleRow,
                       child: _CompactFieldRow(
@@ -221,10 +234,9 @@ class _EditScreenState extends State<EditScreen> {
                         key: EditScreen.actionFieldKey,
                         controller: _actionController,
                         decoration: InputDecoration(
-                          hintText: context.l10n.actionPlaceholder,
+                          hintText:
+                              '${context.l10n.actionPlaceholder} (${context.l10n.actionOptional})',
                         ),
-                        validator: (value) =>
-                            _requiredField(value, context.l10n.requiredField),
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
@@ -353,7 +365,7 @@ class _EditScreenState extends State<EditScreen> {
   _EditableItem _newItem([String text = '']) {
     _itemCounter += 1;
     return _EditableItem(
-      id: 'item-$_itemCounter',
+      id: 'draft-$_itemCounter',
       controller: TextEditingController(text: text),
     );
   }
@@ -389,6 +401,7 @@ class _EditScreenState extends State<EditScreen> {
   }
 
   Future<void> _save({bool shouldPop = false}) async {
+    if (_saving) return;
     final hasItem = _items.any(
       (item) => item.controller.text.trim().isNotEmpty,
     );
@@ -414,6 +427,14 @@ class _EditScreenState extends State<EditScreen> {
         .where((label) => label.isNotEmpty)
         .toList();
 
+    if (widget.checklistId != null &&
+        !state.checklists.any((c) => c.id == widget.checklistId)) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.listChanged)));
+      return;
+    }
+    _saving = true;
     late String savedChecklistId;
     if (widget.checklistId == null) {
       final checklist = await state.createChecklist(
@@ -426,6 +447,10 @@ class _EditScreenState extends State<EditScreen> {
       savedChecklistId = widget.checklistId!;
       await state.updateChecklist(
         checklistId: savedChecklistId,
+        itemIds: [
+          for (final i in _items)
+            if (i.controller.text.trim().isNotEmpty) i.id,
+        ],
         title: _titleController.text,
         actionLabel: _actionController.text,
         itemLabels: itemLabels,

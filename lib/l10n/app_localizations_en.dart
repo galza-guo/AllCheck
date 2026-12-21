@@ -60,9 +60,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get edit => 'Edit';
 
   @override
-  String get share => 'Share';
-
-  @override
   String get ready => 'Ready';
 
   @override
@@ -306,18 +303,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsOnboarding => 'Onboarding';
 
   @override
-  String get settingsReplayOnboarding => 'Replay onboarding';
+  String get settingsReplayOnboarding => 'Try the guided example';
 
   @override
   String get settingsReplayOnboardingDescription =>
-      'Walk through the starter checklist again.';
+      'Practice on a sample list.';
 
   @override
-  String get settingsReplayOnboardingQuestion => 'Replay onboarding?';
+  String get settingsReplayOnboardingQuestion => 'Try the guided example?';
 
   @override
   String get settingsReplayOnboardingBody =>
-      'This will restart the tutorial. Your checklists stay intact.';
+      'The example has its own list. Your checks and history stay as they are.';
 
   @override
   String get settingsReplay => 'Replay';
@@ -357,11 +354,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsStoredLocally =>
-      'Checklist definitions sync through your private iCloud storage. Runs, history, and reminders stay on this device.';
+      'Reusable lists sync through private iCloud. History and reminders stay on this device.';
 
   @override
   String get privacyPolicyStoredLocally =>
-      'Checklist definitions sync through your private iCloud storage. Current runs, completion history, and reminders remain on this device.';
+      'Reusable lists sync through private iCloud. History and reminders stay on this device.';
 
   @override
   String get privacyPolicyNoAccounts =>
@@ -380,8 +377,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Notification access is used only for checklist reminders you choose to schedule.';
 
   @override
-  String get privacyPolicySharing =>
-      'Sharing happens only when you choose Share and uses the system share sheet.';
+  String get privacyPolicyDevices =>
+      'Your paired Apple Watch receives the current checklist, including one-time items. The iPhone app icon menu shows the first four list names.';
 
   @override
   String get supportVersionContext =>
@@ -547,4 +544,77 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get starterSendDocumentFontChecked => 'Font checked';
+
+  @override
+  String get addItem => 'Add item';
+
+  @override
+  String get thisTimeOnly => 'This time only';
+
+  @override
+  String get thisTime => 'This time';
+
+  @override
+  String get everyTime => 'Every time';
+
+  @override
+  String get viewRecord => 'View record';
+
+  @override
+  String get addFuture => 'Add to future checks';
+
+  @override
+  String get futureHint =>
+      'Applies from the next check. This record stays the same.';
+
+  @override
+  String get futureEdit => 'Item changes apply from the next check.';
+
+  @override
+  String get futureSaved => 'Added to future checks';
+
+  @override
+  String get alreadyOnList => 'Already on this list';
+
+  @override
+  String get checkAgain => 'Check again';
+
+  @override
+  String get startCheck => 'Start';
+
+  @override
+  String get resumeCheck => 'Resume';
+
+  @override
+  String leftToCheck(int count) {
+    return '$count left';
+  }
+
+  @override
+  String lastChecked(String when) {
+    return 'Checked $when';
+  }
+
+  @override
+  String startedCheck(String when) {
+    return 'Started $when';
+  }
+
+  @override
+  String get dateOnly => 'Time only';
+
+  @override
+  String get restarted => 'Started over';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get closeDemo => 'End tour';
+
+  @override
+  String get actionOptional => 'Optional';
+
+  @override
+  String get listChanged => 'This checklist changed. Please reopen it.';
 }

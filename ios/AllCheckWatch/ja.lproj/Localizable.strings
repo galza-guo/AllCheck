@@ -10,3 +10,6 @@
 "Cancel" = "キャンセル";
 "Reset" = "リセット";
 "Confirm reset" = "リセットを確定";
+"Check again" = "もう一度確認";
+"Review changes on iPhone" = "iPhone で変更を確認";
+"The list changed before your Watch synced. Check the affected items again." = "同期前にリストが変更されました。該当する項目を再度確認してください。";

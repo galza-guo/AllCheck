@@ -22,25 +22,39 @@ If a simulator is not already booted, list one first:
 xcrun simctl list devices available
 ```
 
+If Flutter cannot select a simulator with the Watch companion attached, build
+the smoke test for the generic simulator destination. Use a disposable booted
+simulator for this test. Install the resulting Runner.app there, launch it and
+check the Runner console for the test result. Rebuild with the normal entry
+point afterward.
+
+```bash
+scripts/build-ios-simulator.sh FLUTTER_TARGET=integration_test/ios_release_smoke_test.dart
+```
+
 ## Manual iPhone QA
 
 Use a physical iPhone for the final pass:
 
-- Fresh install shows onboarding and completes without dead ends.
-- `Leave Home` onboarding checklist can be checked, unchecked, completed, and reset.
+- First launch opens the library. A deliberately empty library stays empty after relaunch.
+- The optional example in Settings can be dismissed or completed without changing personal progress or history.
 - The motion permission copy is understandable and the app still works if motion access is denied.
 - The reset icon works on the run screen and the long-press fallback still works when selected in Settings.
-- The share entry is visible from the run screen overflow menu.
+- Add a one-time item, relaunch, finish, review the record and check again. The extra appears only in the previous record.
+- Add an item for every check and add another from a record. Verify both appear next time.
+- Correct the last tap and check it again. Confirm one record remains.
+- Use the Home Screen icon menu and a reminder to open a partial and a completed list.
 - Duplicate, delete, and reorder all work from the library.
-- The Settings screen opens from the library app bar after onboarding is complete.
+- The Settings screen opens from the library app bar.
 - Privacy Policy and Support open from Settings and the copy reads naturally in English and Chinese.
-- Reinstalling the app resets onboarding as expected.
 - Upgrading over an existing install keeps saved checklists intact.
 
 ## Manual Apple Watch QA
 
 - The Watch library appears after opening the iPhone app once.
 - Library progress rings match the current iPhone checklist state.
+- Check again while offline and verify the next run excludes one-time items. Reconnect and confirm the phone receives the changes in order.
+- After a phone restart of a check, a late Watch tap on the previous run prompts review and leaves the new run alone.
 - Checking and unchecking items produces haptic feedback and syncs to iPhone.
 - Completing the final item shows the full-screen localized ready celebration.
 - Swipe-left reset and the in-checklist Reset action both clear the current run after confirmation.

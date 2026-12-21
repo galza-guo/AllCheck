@@ -102,7 +102,7 @@ For age rating, answer honestly and keep it simple. This app does not have viole
 Minimum screenshot plan:
 
 1. Library screen with starter checklists
-2. Onboarding overlay on first launch
+2. Adding a one-time item to Leave Home
 3. Run screen in a ready state
 4. Edit screen while creating a checklist
 5. Settings screen
@@ -162,10 +162,10 @@ Suggested review path:
 
 1. Open any checklist from the library.
 2. Check items and confirm the verdict changes from `Not ready` to `Ready`.
-3. Tap the visible reset icon above the verdict bar.
-4. Confirm `Start over`.
+3. Tap **View record** and check the saved steps and time.
+4. Tap **Check again**. Confirm the new run starts with empty checkboxes.
 
-The app requests Motion access only to support the optional shake-to-reset gesture on supported iPhones. It requests notification access only when a user chooses to schedule a checklist reminder. Reviewers do not need to shake the device to test reset behavior. They can ignore or deny the motion permission and still use the visible reset icon.
+The app requests Motion access only to support the optional shake-to-reset gesture on supported iPhones. It requests notification access only when a user chooses to schedule a checklist reminder. Reviewers do not need to shake the device to test reset behavior. They can ignore or deny the motion permission and use the reset icon during an unfinished check.
 
 If needed, reviewers can also open Settings and change Reset behavior to `Long press`.
 ```
@@ -218,7 +218,7 @@ Create a checklist once, run it whenever you need it, and see exactly what is le
 
 AllCheck is now also available for Mac. If you use the companion app on both your iPhone and Mac, checklist definitions can privately sync through iCloud. You can also use AllCheck entirely on one device. Current checklist runs, completion history, and reminders remain on the device where you use them.
 
-Schedule one-time or repeating reminders for the routines that matter. Review completion history to see when a checklist was finished and how often you have completed it. Share or duplicate a checklist when it is useful to start from an existing routine.
+Set a reminder, pick up where you left off, or start a fresh check. Add a one-time item like a gift for a friend, or keep it for every check. Review what you checked and when. Older records show the completion date and time.
 
 Use AllCheck in English, Simplified Chinese, Japanese, or Korean.
 
@@ -238,7 +238,7 @@ AllCheck 1.1 is a major update:
 • Reminders: add one-time or repeating reminders to any checklist.
 • Completion history: see when a checklist was finished and how often you have completed it.
 • Languages: use AllCheck in English, Simplified Chinese, Japanese, or Korean.
-• A refreshed first-run guide, plus easier sharing, duplication, editing, and everyday use.
+• Keep one-time items separate from your usual list and review past checks.
 ```
 
 ### Keywords
@@ -281,7 +281,7 @@ Use this direction:
 - No advertising
 - Motion permission is only for optional shake-to-reset
 - Notification permission is only for checklist reminders the user chooses to schedule
-- Sharing happens only when the user chooses the system share action
+- The paired Apple Watch receives current checklist progress and one-time items.
 
 ## Little Warnings
 

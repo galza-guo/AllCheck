@@ -12,6 +12,8 @@ final class WatchChecklistStore: NSObject, ObservableObject, WCSessionDelegate {
   @Published private(set) var isRefreshing = false
   @Published private(set) var phoneUnavailable = false
 
+  @Published var needsReview = false
+
   private let session: WCSession? = WCSession.isSupported() ? .default : nil
 
   override init() {
@@ -91,40 +93,30 @@ final class WatchChecklistStore: NSObject, ObservableObject, WCSessionDelegate {
     let currentValue = snapshot.checklists[checklistIndex].items[itemIndex].isChecked
     guard currentValue != isChecked else { return false }
     let wasReady = snapshot.checklists[checklistIndex].isReady
-    let changedAt = ISO8601DateFormatter().string(from: Date())
-
-    snapshot.checklists[checklistIndex].items[itemIndex].isChecked = isChecked
-    snapshot.checklists[checklistIndex].checkedCount += isChecked ? 1 : -1
-    snapshot.checklists[checklistIndex].checkedCount = max(
-      0,
-      min(
-        snapshot.checklists[checklistIndex].checkedCount,
-        snapshot.checklists[checklistIndex].totalCount
-      )
-    )
-    snapshot.checklists[checklistIndex].isReady =
-      snapshot.checklists[checklistIndex].totalCount > 0 &&
-      snapshot.checklists[checklistIndex].checkedCount == snapshot.checklists[checklistIndex].totalCount
-    snapshot.checklists[checklistIndex].updatedAt = changedAt
-    self.snapshot = snapshot
-
-    pendingOperations.removeAll {
-      $0.checklistId == checklistId && $0.itemId == itemId
+    guard let runId = snapshot.checklists[checklistIndex].runId else {
+      needsReview = true
+      requestRefresh()
+      return false
     }
+    let changedAt = WatchChecklist.timestampFormatter.string(from: Date())
     let operation = PendingWatchOperation(
       id: UUID().uuidString,
       checklistId: checklistId,
       itemId: itemId,
       isChecked: isChecked,
       changedAt: changedAt,
-      type: "setItemChecked"
+      type: "setItemChecked",
+      runId: runId,
+      nextRunId: nil
     )
+    snapshot.checklists[checklistIndex].apply(operation)
+    self.snapshot = snapshot
     pendingOperations.append(operation)
     saveCache()
 
     let didComplete = !wasReady && snapshot.checklists[checklistIndex].isReady
     WKInterfaceDevice.current().play(didComplete ? .success : .click)
-    send(operation)
+    sendNextOperation()
     return didComplete
   }
 
@@ -135,38 +127,43 @@ final class WatchChecklistStore: NSObject, ObservableObject, WCSessionDelegate {
     }
     guard snapshot.checklists[checklistIndex].checkedCount > 0 else { return }
 
-    let changedAt = ISO8601DateFormatter().string(from: Date())
-    for itemIndex in snapshot.checklists[checklistIndex].items.indices {
-      snapshot.checklists[checklistIndex].items[itemIndex].isChecked = false
+    guard let runId = snapshot.checklists[checklistIndex].runId else {
+      needsReview = true
+      requestRefresh()
+      return
     }
-    snapshot.checklists[checklistIndex].checkedCount = 0
-    snapshot.checklists[checklistIndex].isReady = false
-    snapshot.checklists[checklistIndex].updatedAt = changedAt
-    self.snapshot = snapshot
-
-    pendingOperations.removeAll { $0.checklistId == checklistId }
+    let changedAt = WatchChecklist.timestampFormatter.string(from: Date())
     let operation = PendingWatchOperation(
       id: UUID().uuidString,
       checklistId: checklistId,
       itemId: "",
       isChecked: false,
       changedAt: changedAt,
-      type: "resetChecklist"
+      type: "resetChecklist",
+      runId: runId,
+      nextRunId: UUID().uuidString
     )
+    snapshot.checklists[checklistIndex].apply(operation)
+    self.snapshot = snapshot
     pendingOperations.append(operation)
     saveCache()
 
     WKInterfaceDevice.current().play(.directionDown)
-    send(operation)
+    sendNextOperation()
   }
 
-  private func send(_ operation: PendingWatchOperation) {
+  // Deliver in order so a reset cannot overtake the last tick of a run.
+  private var sending: String?
+
+  private func sendNextOperation() {
+    guard let operation = pendingOperations.first, sending != operation.id else { return }
     guard let session else { return }
     guard session.activationState == .activated else {
       activate()
       return
     }
 
+    sending = operation.id
     if session.isReachable {
       session.sendMessage(operation.dictionary) { [weak self] reply in
         self?.handle(payload: reply)
@@ -180,23 +177,30 @@ final class WatchChecklistStore: NSObject, ObservableObject, WCSessionDelegate {
 
   private func queueForBackgroundDelivery(_ operation: PendingWatchOperation) {
     guard let session, session.activationState == .activated else { return }
-    session.transferUserInfo(operation.dictionary)
+    if !session.outstandingUserInfoTransfers.contains(where: {
+      $0.userInfo["operationId"] as? String == operation.id
+    }) {
+      session.transferUserInfo(operation.dictionary)
+    }
     DispatchQueue.main.async {
       self.phoneUnavailable = true
     }
   }
 
   private func flushPendingOperations() {
-    for operation in pendingOperations {
-      send(operation)
-    }
+    sending = nil
+    sendNextOperation()
   }
 
   private func handle(payload: [String: Any]) {
     DispatchQueue.main.async {
       let acknowledgedIds = Set(payload["acknowledgedOperationIds"] as? [String] ?? [])
-      if !acknowledgedIds.isEmpty {
-        self.pendingOperations.removeAll { acknowledgedIds.contains($0.id) }
+      let rejectedIds = Set(payload["rejectedOperationIds"] as? [String] ?? [])
+      if self.pendingOperations.contains(where: { rejectedIds.contains($0.id) }) {
+        self.needsReview = true
+      }
+      self.pendingOperations.removeAll {
+        acknowledgedIds.contains($0.id) || rejectedIds.contains($0.id)
       }
 
       if
@@ -210,6 +214,7 @@ final class WatchChecklistStore: NSObject, ObservableObject, WCSessionDelegate {
 
       self.isRefreshing = false
       self.saveCache()
+      self.sendNextOperation()
     }
   }
 
@@ -218,32 +223,7 @@ final class WatchChecklistStore: NSObject, ObservableObject, WCSessionDelegate {
       guard let checklistIndex = snapshot.checklists.firstIndex(where: { $0.id == operation.checklistId }) else {
         continue
       }
-      if operation.actionType == "resetChecklist" {
-        for itemIndex in snapshot.checklists[checklistIndex].items.indices {
-          snapshot.checklists[checklistIndex].items[itemIndex].isChecked = false
-        }
-        snapshot.checklists[checklistIndex].checkedCount = 0
-        snapshot.checklists[checklistIndex].isReady = false
-        snapshot.checklists[checklistIndex].updatedAt = operation.changedAt
-        continue
-      }
-      guard let itemIndex = snapshot.checklists[checklistIndex].items.firstIndex(where: { $0.id == operation.itemId }) else {
-        continue
-      }
-      let previous = snapshot.checklists[checklistIndex].items[itemIndex].isChecked
-      guard previous != operation.isChecked else { continue }
-      snapshot.checklists[checklistIndex].items[itemIndex].isChecked = operation.isChecked
-      snapshot.checklists[checklistIndex].checkedCount += operation.isChecked ? 1 : -1
-      snapshot.checklists[checklistIndex].checkedCount = max(
-        0,
-        min(
-          snapshot.checklists[checklistIndex].checkedCount,
-          snapshot.checklists[checklistIndex].totalCount
-        )
-      )
-      snapshot.checklists[checklistIndex].isReady =
-        snapshot.checklists[checklistIndex].totalCount > 0 &&
-        snapshot.checklists[checklistIndex].checkedCount == snapshot.checklists[checklistIndex].totalCount
+      snapshot.checklists[checklistIndex].apply(operation)
     }
   }
 

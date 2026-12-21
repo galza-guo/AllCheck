@@ -235,9 +235,10 @@ class _ReminderNavigationHandlerState
     }
     _openScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) => _openPending());
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  void _openPending() {
+  Future<void> _openPending() async {
     _openScheduled = false;
     if (!mounted || _pendingChecklistId == null) {
       return;
@@ -250,14 +251,28 @@ class _ReminderNavigationHandlerState
 
     final checklistId = _pendingChecklistId!;
     _pendingChecklistId = null;
+    if (widget.appState.isPracticing) {
+      navigator.popUntil((route) => route.isFirst);
+      await widget.appState.dismissPractice();
+      if (!mounted) return;
+    }
     if (!widget.appState.checklists.any(
       (checklist) => checklist.id == checklistId,
     )) {
       return;
     }
+    await widget.appState.openForUse(checklistId);
+    if (!mounted ||
+        !navigator.mounted ||
+        !widget.appState.checklists.any((c) => c.id == checklistId)) {
+      return;
+    }
     navigator.push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => RunScreen(checklistId: checklistId),
+        builder: (_) => RunScreen(
+          checklistId: checklistId,
+          hiddenResetMode: widget.appState.hiddenResetMode,
+        ),
       ),
     );
   }

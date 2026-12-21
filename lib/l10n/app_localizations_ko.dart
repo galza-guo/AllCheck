@@ -60,9 +60,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get edit => '편집';
 
   @override
-  String get share => '공유';
-
-  @override
   String get ready => '준비 완료';
 
   @override
@@ -297,17 +294,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsOnboarding => '시작하기';
 
   @override
-  String get settingsReplayOnboarding => '튜토리얼 다시 보기';
+  String get settingsReplayOnboarding => '예제로 연습하기';
 
   @override
-  String get settingsReplayOnboardingDescription => '시작용 체크리스트를 다시 살펴봅니다.';
+  String get settingsReplayOnboardingDescription => '예제 목록을 사용해 보세요.';
 
   @override
-  String get settingsReplayOnboardingQuestion => '튜토리얼을 다시 볼까요?';
+  String get settingsReplayOnboardingQuestion => '예제로 연습할까요?';
 
   @override
   String get settingsReplayOnboardingBody =>
-      '튜토리얼을 처음부터 다시 시작합니다. 체크리스트는 그대로 유지됩니다.';
+      '별도의 예제 목록을 사용하므로 진행 상황과 기록은 그대로 유지됩니다.';
 
   @override
   String get settingsReplay => '다시 보기';
@@ -346,11 +343,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsStoredLocally =>
-      '체크리스트 내용은 개인 iCloud 저장 공간으로 동기화됩니다. 실행 상태, 기록, 미리 알림은 이 기기에 남습니다.';
+      '반복 목록은 비공개 iCloud로 동기화됩니다. 기록과 미리 알림은 이 기기에 저장됩니다.';
 
   @override
   String get privacyPolicyStoredLocally =>
-      '체크리스트 내용은 개인 iCloud 저장 공간으로 동기화됩니다. 현재 실행 상태, 완료 기록, 미리 알림은 이 기기에 남습니다.';
+      '반복 목록은 비공개 iCloud로 동기화됩니다. 기록과 미리 알림은 이 기기에 저장됩니다.';
 
   @override
   String get privacyPolicyNoAccounts =>
@@ -368,8 +365,8 @@ class AppLocalizationsKo extends AppLocalizations {
       '알림 접근 권한은 사용자가 예약한 체크리스트 미리 알림에만 사용됩니다.';
 
   @override
-  String get privacyPolicySharing =>
-      '공유는 사용자가 공유를 선택할 때만 시스템 공유 시트를 통해 이루어집니다.';
+  String get privacyPolicyDevices =>
+      '일회성 항목을 포함한 현재 목록이 페어링된 Apple Watch에 전송됩니다. iPhone 앱 아이콘 메뉴에 처음 네 개의 목록 이름이 표시됩니다.';
 
   @override
   String get supportVersionContext => '문제가 생기면 앱 버전과 당시 하던 작업을 함께 알려 주세요.';
@@ -528,4 +525,76 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get starterSendDocumentFontChecked => '글꼴 확인';
+
+  @override
+  String get addItem => '항목 추가';
+
+  @override
+  String get thisTimeOnly => '이번만';
+
+  @override
+  String get thisTime => '이번만';
+
+  @override
+  String get everyTime => '매번';
+
+  @override
+  String get viewRecord => '기록 보기';
+
+  @override
+  String get addFuture => '다음부터 추가';
+
+  @override
+  String get futureHint => '다음부터 적용됩니다. 이 기록은 바뀌지 않습니다.';
+
+  @override
+  String get futureEdit => '항목 변경은 다음부터 적용됩니다.';
+
+  @override
+  String get futureSaved => '다음부터 포함됩니다';
+
+  @override
+  String get alreadyOnList => '이미 있는 항목입니다';
+
+  @override
+  String get checkAgain => '다시 확인';
+
+  @override
+  String get startCheck => '시작';
+
+  @override
+  String get resumeCheck => '이어서 확인';
+
+  @override
+  String leftToCheck(int count) {
+    return '$count개 남음';
+  }
+
+  @override
+  String lastChecked(String when) {
+    return '$when 확인 완료';
+  }
+
+  @override
+  String startedCheck(String when) {
+    return '$when 시작';
+  }
+
+  @override
+  String get dateOnly => '시간만 기록됨';
+
+  @override
+  String get restarted => '다시 시작했습니다';
+
+  @override
+  String get undo => '실행 취소';
+
+  @override
+  String get closeDemo => '안내 종료';
+
+  @override
+  String get actionOptional => '선택 사항';
+
+  @override
+  String get listChanged => '체크리스트가 변경되었습니다. 다시 열어 주세요.';
 }

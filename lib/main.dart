@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'src/app.dart';
+import 'src/checklist_shortcuts.dart';
 import 'src/l10n.dart';
 import 'src/notifications/checklist_reminder_scheduler.dart';
 import 'src/state/app_state.dart';
@@ -27,6 +28,10 @@ Future<void> main() async {
     reminderScheduler: reminderScheduler,
     syncCoordinator: syncCoordinator,
   );
+  await ChecklistShortcuts(
+    appState,
+    reminderTapController.selectChecklist,
+  ).initialize();
   final watchConnectivityBridge = WatchConnectivityBridge(appState: appState);
   await watchConnectivityBridge.initialize();
   await reminderScheduler.restoreAll(appState.checklists);

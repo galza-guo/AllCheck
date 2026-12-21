@@ -15,11 +15,16 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ChecklistShortcuts") {
+      ChecklistShortcuts.shared.register(with: registrar)
+    }
+    #if !ALLCHECK_UNSIGNED
     if let registrar = engineBridge.pluginRegistry.registrar(
       forPlugin: "CloudKitSyncPlugin"
     ) {
       CloudKitSyncPlugin.register(with: registrar)
     }
+    #endif
     if let registrar = engineBridge.pluginRegistry.registrar(
       forPlugin: "WatchConnectivityPlugin"
     ) {

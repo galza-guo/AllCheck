@@ -30,7 +30,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                   l10n.privacyPolicyNoTracking,
                   l10n.privacyPolicyMotion,
                   l10n.privacyPolicyNotifications,
-                  l10n.privacyPolicySharing,
+                  l10n.privacyPolicyDevices,
                 ],
               ),
             ],

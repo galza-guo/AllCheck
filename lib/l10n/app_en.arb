@@ -17,7 +17,6 @@
   "startOver": "Start over",
   "startOverChecklistQuestion": "Start over this checklist?",
   "edit": "Edit",
-  "share": "Share",
   "ready": "Ready",
   "notReady": "Not ready",
   "deleteChecklistQuestion": "Delete checklist?",
@@ -120,10 +119,10 @@
   "settingsICloudUnsupported": "Not supported",
   "settingsICloudUnavailable": "Unavailable",
   "settingsOnboarding": "Onboarding",
-  "settingsReplayOnboarding": "Replay onboarding",
-  "settingsReplayOnboardingDescription": "Walk through the starter checklist again.",
-  "settingsReplayOnboardingQuestion": "Replay onboarding?",
-  "settingsReplayOnboardingBody": "This will restart the tutorial. Your checklists stay intact.",
+  "settingsReplayOnboarding": "Try the guided example",
+  "settingsReplayOnboardingDescription": "Practice on a sample list.",
+  "settingsReplayOnboardingQuestion": "Try the guided example?",
+  "settingsReplayOnboardingBody": "The example has its own list. Your checks and history stay as they are.",
   "settingsReplay": "Replay",
   "settingsAbout": "About",
   "settingsAboutDescription": "Local-first checklists for repeatable routines and ready-or-not decisions.",
@@ -135,13 +134,13 @@
   "moreProjectsTitle": "More by Me",
   "moreProjectsOpenProject": "Open project",
   "settingsVersion": "Version",
-  "settingsStoredLocally": "Checklist definitions sync through your private iCloud storage. Runs, history, and reminders stay on this device.",
-  "privacyPolicyStoredLocally": "Checklist definitions sync through your private iCloud storage. Current runs, completion history, and reminders remain on this device.",
+  "settingsStoredLocally": "Reusable lists sync through private iCloud. History and reminders stay on this device.",
+  "privacyPolicyStoredLocally": "Reusable lists sync through private iCloud. History and reminders stay on this device.",
   "privacyPolicyNoAccounts": "AllCheck does not require an account or collect sign-in data.",
   "privacyPolicyNoTracking": "AllCheck does not include ads, analytics, or third-party tracking.",
   "privacyPolicyMotion": "Motion access is used only for the optional shake-to-reset gesture on supported iPhones.",
   "privacyPolicyNotifications": "Notification access is used only for checklist reminders you choose to schedule.",
-  "privacyPolicySharing": "Sharing happens only when you choose Share and uses the system share sheet.",
+  "privacyPolicyDevices": "Your paired Apple Watch receives the current checklist, including one-time items. The iPhone app icon menu shows the first four list names.",
   "supportVersionContext": "If something feels wrong, include your app version and what you were doing.",
   "supportChecklistContext": "Describe the checklist you opened and the step that failed.",
   "supportResetContext": "Mention whether reset was set to Automatic, Shake, or Long press.",
@@ -208,5 +207,48 @@
   "starterSendDocumentHeaderAndPageNumber": "Header and page number",
   "starterSendDocumentCommentsRemoved": "Comments removed",
   "starterSendDocumentFootnotesReviewed": "Footnotes reviewed",
-  "starterSendDocumentFontChecked": "Font checked"
+  "starterSendDocumentFontChecked": "Font checked",
+  "addItem": "Add item",
+  "thisTimeOnly": "This time only",
+  "thisTime": "This time",
+  "everyTime": "Every time",
+  "viewRecord": "View record",
+  "addFuture": "Add to future checks",
+  "futureHint": "Applies from the next check. This record stays the same.",
+  "futureEdit": "Item changes apply from the next check.",
+  "futureSaved": "Added to future checks",
+  "alreadyOnList": "Already on this list",
+  "checkAgain": "Check again",
+  "startCheck": "Start",
+  "resumeCheck": "Resume",
+  "leftToCheck": "{count} left",
+  "lastChecked": "Checked {when}",
+  "startedCheck": "Started {when}",
+  "dateOnly": "Time only",
+  "restarted": "Started over",
+  "undo": "Undo",
+  "closeDemo": "End tour",
+  "actionOptional": "Optional",
+  "listChanged": "This checklist changed. Please reopen it.",
+  "@leftToCheck": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@lastChecked": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "@startedCheck": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -1,4 +1,5 @@
-import 'dart:io';
+import 'dart:convert';
+import '../data/local_json_file.dart';
 
 import 'package:path_provider/path_provider.dart';
 
@@ -7,6 +8,15 @@ class SyncMetadataRepository {
 
   final String? basePath;
   String? inMemoryValue;
+  late final _file = LocalJsonFile<String>(
+    '$basePath/checklist_sync_metadata.json',
+    (raw) {
+      if (jsonDecode(raw) is! Map) {
+        throw const FormatException('Invalid sync data');
+      }
+      return raw;
+    },
+  );
 
   static Future<SyncMetadataRepository> create() async {
     final directory = await getApplicationDocumentsDirectory();
@@ -26,11 +36,7 @@ class SyncMetadataRepository {
       return inMemoryValue;
     }
 
-    final file = _storageFile();
-    if (!await file.exists()) {
-      return null;
-    }
-    return file.readAsString();
+    return _file.read();
   }
 
   Future<void> save(String value) async {
@@ -38,14 +44,6 @@ class SyncMetadataRepository {
       inMemoryValue = value;
       return;
     }
-    await _storageFile().writeAsString(value);
-  }
-
-  File _storageFile() {
-    final targetPath = basePath;
-    if (targetPath == null) {
-      throw StateError('A repository base path is required for sync metadata.');
-    }
-    return File('$targetPath/checklist_sync_metadata.json');
+    await _file.write(value);
   }
 }

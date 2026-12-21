@@ -165,6 +165,16 @@ class _OnboardingOverlayState extends State<OnboardingOverlay>
                                 child: Text(l10n.onboardingReadyContinue),
                               ),
                             ],
+                            if (widget.state.isPracticing)
+                              TextButton(
+                                onPressed: () {
+                                  widget.navigatorKey.currentState?.popUntil(
+                                    (route) => route.isFirst,
+                                  );
+                                  widget.state.dismissPractice();
+                                },
+                                child: Text(l10n.closeDemo),
+                              ),
                             if (semanticAction != null &&
                                 !overlayContent.showsContinueButton)
                               Semantics(

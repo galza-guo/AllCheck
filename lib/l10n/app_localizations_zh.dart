@@ -60,9 +60,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get edit => '编辑';
 
   @override
-  String get share => '分享';
-
-  @override
   String get ready => '可';
 
   @override
@@ -296,16 +293,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsOnboarding => '引导';
 
   @override
-  String get settingsReplayOnboarding => '重走引导';
+  String get settingsReplayOnboarding => '试用示例清单';
 
   @override
-  String get settingsReplayOnboardingDescription => '再跟着示例清单走一遍。';
+  String get settingsReplayOnboardingDescription => '用示例清单练习。';
 
   @override
-  String get settingsReplayOnboardingQuestion => '要重新开始引导吗？';
+  String get settingsReplayOnboardingQuestion => '试用示例清单？';
 
   @override
-  String get settingsReplayOnboardingBody => '这会重新开始教程，但不会删除你的清单。';
+  String get settingsReplayOnboardingBody => '示例清单独立使用，不会影响你的检查进度和记录。';
 
   @override
   String get settingsReplay => '重新开始';
@@ -341,12 +338,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsVersion => '版本';
 
   @override
-  String get settingsStoredLocally =>
-      '清单内容通过你的私有 iCloud 空间同步；执行进度、完成记录和提醒保留在这台设备上。';
+  String get settingsStoredLocally => '常用清单通过私有 iCloud 同步。完成记录和提醒保存在本机。';
 
   @override
-  String get privacyPolicyStoredLocally =>
-      '清单内容通过你的私有 iCloud 空间同步；当前执行进度、完成记录和提醒保留在这台设备上。';
+  String get privacyPolicyStoredLocally => '常用清单通过私有 iCloud 同步。完成记录和提醒保存在本机。';
 
   @override
   String get privacyPolicyNoAccounts => '妥妥单不需要账号，也不会收集登录信息。';
@@ -361,7 +356,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get privacyPolicyNotifications => '通知权限只用于你主动设置的清单提醒。';
 
   @override
-  String get privacyPolicySharing => '只有在你主动点“分享”时，内容才会通过系统分享面板离开应用。';
+  String get privacyPolicyDevices =>
+      '当前清单（包括临时项目）会同步到配对的 Apple Watch。长按 iPhone 上的应用图标可看到前四个清单的名称。';
 
   @override
   String get supportVersionContext => '如果哪里不对劲，请附上应用版本号和你当时正在做什么。';
@@ -518,4 +514,76 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get starterSendDocumentFontChecked => '已检查字体';
+
+  @override
+  String get addItem => '添加项目';
+
+  @override
+  String get thisTimeOnly => '仅这次';
+
+  @override
+  String get thisTime => '这次';
+
+  @override
+  String get everyTime => '每次';
+
+  @override
+  String get viewRecord => '查看记录';
+
+  @override
+  String get addFuture => '添加到今后的清单';
+
+  @override
+  String get futureHint => '从下次开始生效，本次记录不变。';
+
+  @override
+  String get futureEdit => '清单项目的修改从下次开始生效。';
+
+  @override
+  String get futureSaved => '已添加到今后的清单';
+
+  @override
+  String get alreadyOnList => '清单中已有此项';
+
+  @override
+  String get checkAgain => '再检查一次';
+
+  @override
+  String get startCheck => '开始';
+
+  @override
+  String get resumeCheck => '继续';
+
+  @override
+  String leftToCheck(int count) {
+    return '还剩 $count 项';
+  }
+
+  @override
+  String lastChecked(String when) {
+    return '$when 已完成';
+  }
+
+  @override
+  String startedCheck(String when) {
+    return '$when 开始';
+  }
+
+  @override
+  String get dateOnly => '仅有完成时间';
+
+  @override
+  String get restarted => '已重新开始';
+
+  @override
+  String get undo => '撤销';
+
+  @override
+  String get closeDemo => '结束演示';
+
+  @override
+  String get actionOptional => '可选';
+
+  @override
+  String get listChanged => '清单已更改，请重新打开。';
 }

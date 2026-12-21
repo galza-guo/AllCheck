@@ -9,10 +9,13 @@ class Checklist {
     required this.actionLabel,
     required List<ChecklistItem> items,
     required this.run,
+    List<CompletionRecord>? records,
     List<DateTime> completionHistory = const <DateTime>[],
     List<ChecklistReminder> reminders = const <ChecklistReminder>[],
   }) : items = List<ChecklistItem>.unmodifiable(items),
-       completionHistory = List<DateTime>.unmodifiable(completionHistory),
+       records = List.unmodifiable(
+         records ?? completionHistory.map(CompletionRecord.new),
+       ),
        reminders = List<ChecklistReminder>.unmodifiable(reminders);
 
   final String id;
@@ -20,14 +23,30 @@ class Checklist {
   final String actionLabel;
   final List<ChecklistItem> items;
   final ChecklistRun run;
-  final List<DateTime> completionHistory;
+  final List<CompletionRecord> records;
+  List<DateTime> get completionHistory =>
+      records.map((r) => r.time).toList(growable: false);
+  List<ChecklistItem> get runItems => run.items ?? items;
+  String get runTitle => run.title ?? title;
+  String get runAction => run.actionLabel ?? actionLabel;
+  DateTime? get lastCompleted => run.completedAt ?? records.lastOrNull?.time;
+  int get remaining => runItems.length - checkedCount;
+
+  CompletionRecord? get currentRecord {
+    final latest = records.lastOrNull;
+    if (!isReady || latest == null) return null;
+    if (latest.runId != null) return latest.runId == run.id ? latest : null;
+    return run.completedAt == latest.time ? latest : null;
+  }
+
   final List<ChecklistReminder> reminders;
 
-  int get checkedCount => run.checkedItemIds.length;
+  int get checkedCount =>
+      runItems.where((i) => run.checkedItemIds.contains(i.id)).length;
 
-  bool get isReady => items.isNotEmpty && checkedCount == items.length;
+  bool get isReady => runItems.isNotEmpty && remaining == 0;
 
-  int get completionCount => completionHistory.length;
+  int get completionCount => records.length;
 
   bool get hasActiveReminders =>
       reminders.any((reminder) => reminder.isEnabled);
@@ -39,6 +58,7 @@ class Checklist {
     List<ChecklistItem>? items,
     ChecklistRun? run,
     List<DateTime>? completionHistory,
+    List<CompletionRecord>? records,
     List<ChecklistReminder>? reminders,
   }) {
     return Checklist(
@@ -47,8 +67,71 @@ class Checklist {
       actionLabel: actionLabel ?? this.actionLabel,
       items: items ?? this.items,
       run: run ?? this.run,
-      completionHistory: completionHistory ?? this.completionHistory,
+      records:
+          records ??
+          completionHistory?.map(CompletionRecord.new).toList() ??
+          this.records,
       reminders: reminders ?? this.reminders,
+    );
+  }
+
+  ChecklistRun snapshot(DateTime now) => run.copyWith(
+    items: runItems,
+    title: runTitle,
+    actionLabel: runAction,
+    startedAt: run.startedAt ?? (run.started ? run.updatedAt : now),
+  );
+
+  /// Only changes within the run affect readiness. Corrections replace
+  /// its record while leaving earlier runs untouched.
+  Checklist applyRun(ChecklistRun next, {bool practice = false}) {
+    final complete =
+        next.items!.isNotEmpty &&
+        next.items!.every((item) => next.checkedItemIds.contains(item.id));
+    final previous = currentRecord;
+    final time = previous?.time ?? next.updatedAt;
+    return copyWith(
+      run: next.copyWith(completedAt: time, clearCompletedAt: !complete),
+      records: [
+        for (final record in records)
+          if (record != previous && record.runId != next.id) record,
+        if (complete && !practice)
+          CompletionRecord(
+            time,
+            runId: next.id,
+            title: next.title,
+            items: next.items!,
+            temporaryIds: next.temporaryIds,
+          ),
+      ],
+    );
+  }
+
+  Checklist withDefinition({
+    required String title,
+    required String actionLabel,
+    required List<ChecklistItem> items,
+  }) {
+    if (this.title == title &&
+        this.actionLabel == actionLabel &&
+        this.items.length == items.length &&
+        items.indexed.every(
+          (entry) =>
+              this.items[entry.$1].id == entry.$2.id &&
+              this.items[entry.$1].label == entry.$2.label,
+        )) {
+      return this;
+    }
+    // Give an unused, changed list a new identity so an old Watch tap
+    // cannot confirm a step whose label has since changed.
+    final next = run.started
+        ? snapshot(run.updatedAt)
+        : ChecklistRun(checkedItemIds: {}, updatedAt: DateTime.now());
+    return copyWith(
+      title: title,
+      actionLabel: actionLabel,
+      items: items,
+      run: next,
     );
   }
 
@@ -58,9 +141,7 @@ class Checklist {
     'actionLabel': actionLabel,
     'items': items.map((item) => item.toJson()).toList(),
     'run': run.toJson(),
-    'completionHistory': completionHistory
-        .map((completedAt) => completedAt.toIso8601String())
-        .toList(),
+    'completionHistory': records.map((r) => r.toJson()).toList(),
     if (reminders.isNotEmpty)
       'reminders': reminders.map((reminder) => reminder.toJson()).toList(),
   };
@@ -94,9 +175,9 @@ class Checklist {
           .map((item) => ChecklistItem.fromJson(item as Map<String, dynamic>))
           .toList(),
       run: ChecklistRun.fromJson(json['run'] as Map<String, dynamic>),
-      completionHistory:
+      records:
           (json['completionHistory'] as List<dynamic>? ?? const <dynamic>[])
-              .map((completedAt) => DateTime.parse(completedAt as String))
+              .map(CompletionRecord.fromJson)
               .toList(),
       reminders: reminders,
     );

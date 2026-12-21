@@ -10,8 +10,17 @@ database. The app does not create or maintain AllCheck accounts.
 - Checklist library order
 - Checklist creation and deletion
 
-Current run progress, completion history, and reminders remain local to each
-device.
+One-time items, progress, completion records and reminders stay out of iCloud.
+The paired Watch receives the current run and the reusable steps for its next
+run directly from iPhone. It sends item changes with the run ID and tap time.
+A reset starts a new run. A late tap on a different item within the same run
+can still apply.
+
+A run keeps its steps from the first change. Template edits from other devices
+apply to the next check. Only template changes request a new upload. Launch,
+resume and manual refresh also fetch remote changes. Before the first successful
+read, untouched starter lists yield to personalized cloud lists. A second failed
+save leaves an error until a later sync succeeds.
 
 All local changes are saved before a CloudKit request. The app merges edits per
 checklist and retains deletion markers so a device that was offline can safely

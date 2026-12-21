@@ -10,18 +10,20 @@ to finish tasks, but to leave with confidence:
 - `Not ready to send email`
 - `Ready to send email`
 
-## Current V1 Shape
+## How it works
 
-- Reusable checklist library
-- Persistent run state
-- Progress and readiness verdicts
-- `Start over` to clear the current run
+- Tap a list to start, resume an unfinished check or check again after a dated completion.
+- Add an item for this check only, or choose **Every time** to keep it on the reusable list.
+- The first change saves the steps for this run. Editing the reusable list affects future checks.
+- Checking the last item saves a dated record. Correct a tick to withdraw it, or add a missing step for future checks from the record.
+- Start over on an unfinished check and use **Undo** to restore it before making a new change.
+- Long-press a list to reorder it. Open the first four lists from the iPhone app icon menu or the first nine with Command–1 through Command–9 in the Mac library.
 - Create, edit, duplicate, and delete checklist templates
 - Local-first storage with starter checklists
 - Private iCloud sync for checklist definitions across iOS and macOS
 - Native Apple Watch companion for checking, resetting, and viewing current progress
 - Device-local run progress, completion history, and reminders
-- First-launch guided example based on the `Leave Home` starter checklist
+- Optional guided example in Settings with separate practice data
 
 ## Project Layout
 

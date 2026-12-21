@@ -60,9 +60,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get edit => '編集';
 
   @override
-  String get share => '共有';
-
-  @override
   String get ready => '準備完了';
 
   @override
@@ -297,17 +294,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsOnboarding => 'はじめに';
 
   @override
-  String get settingsReplayOnboarding => 'チュートリアルをもう一度見る';
+  String get settingsReplayOnboarding => '使い方を試す';
 
   @override
-  String get settingsReplayOnboardingDescription => 'スターターチェックリストをもう一度試します。';
+  String get settingsReplayOnboardingDescription => 'サンプルリストで練習します。';
 
   @override
-  String get settingsReplayOnboardingQuestion => 'チュートリアルをもう一度見ますか？';
+  String get settingsReplayOnboardingQuestion => '使い方を試しますか？';
 
   @override
-  String get settingsReplayOnboardingBody =>
-      'チュートリアルが最初から始まります。チェックリストはそのまま残ります。';
+  String get settingsReplayOnboardingBody => '専用のサンプルを使うので、チェック状況や履歴は変わりません。';
 
   @override
   String get settingsReplay => 'もう一度見る';
@@ -345,11 +341,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsStoredLocally =>
-      'チェックリストの内容はあなたのプライベートな iCloud ストレージに同期されます。実行中の状態、履歴、リマインダーはこのデバイスに保存されます。';
+      'いつものリストはプライベートな iCloud で同期されます。履歴とリマインダーはこのデバイスに保存されます。';
 
   @override
   String get privacyPolicyStoredLocally =>
-      'チェックリストの内容はあなたのプライベートな iCloud ストレージに同期されます。現在の実行状態、完了履歴、リマインダーはこのデバイスに保存されます。';
+      'いつものリストはプライベートな iCloud で同期されます。履歴とリマインダーはこのデバイスに保存されます。';
 
   @override
   String get privacyPolicyNoAccounts => 'AllCheck はアカウントを必要とせず、サインイン情報も収集しません。';
@@ -366,7 +362,8 @@ class AppLocalizationsJa extends AppLocalizations {
       '通知へのアクセスは、あなたが設定したチェックリストのリマインダーにのみ使われます。';
 
   @override
-  String get privacyPolicySharing => '共有は、あなたが共有を選んだ場合にのみ、システムの共有シートを使って行われます。';
+  String get privacyPolicyDevices =>
+      '今回のみの項目も含め、現在のリストはペアリングした Apple Watch と同期します。iPhone のアプリアイコンのメニューには先頭の4件のリスト名が表示されます。';
 
   @override
   String get supportVersionContext =>
@@ -526,4 +523,76 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get starterSendDocumentFontChecked => 'フォントを確認した';
+
+  @override
+  String get addItem => '項目を追加';
+
+  @override
+  String get thisTimeOnly => '今回のみ';
+
+  @override
+  String get thisTime => '今回';
+
+  @override
+  String get everyTime => '毎回';
+
+  @override
+  String get viewRecord => '記録を見る';
+
+  @override
+  String get addFuture => '次回以降に追加';
+
+  @override
+  String get futureHint => '次回から適用されます。この記録は変わりません。';
+
+  @override
+  String get futureEdit => '項目の変更は次回から適用されます。';
+
+  @override
+  String get futureSaved => '次回以降に追加しました';
+
+  @override
+  String get alreadyOnList => '追加済みの項目です';
+
+  @override
+  String get checkAgain => 'もう一度';
+
+  @override
+  String get startCheck => '開始';
+
+  @override
+  String get resumeCheck => '再開';
+
+  @override
+  String leftToCheck(int count) {
+    return '残り$count件';
+  }
+
+  @override
+  String lastChecked(String when) {
+    return '$whenに確認済み';
+  }
+
+  @override
+  String startedCheck(String when) {
+    return '$whenに開始';
+  }
+
+  @override
+  String get dateOnly => '時刻のみ';
+
+  @override
+  String get restarted => '最初からやり直しました';
+
+  @override
+  String get undo => '元に戻す';
+
+  @override
+  String get closeDemo => 'ガイドを終了';
+
+  @override
+  String get actionOptional => '任意';
+
+  @override
+  String get listChanged => 'リストが変更されました。開き直してください。';
 }

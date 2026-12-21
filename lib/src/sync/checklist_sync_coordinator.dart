@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../models/checklist.dart';
+import '../data/starter_checklists.dart';
+import '../../l10n/app_localizations.dart';
 import '../models/checklist_item.dart';
 import '../models/checklist_run.dart';
 import 'cloud_checklist_store.dart';
@@ -56,7 +58,13 @@ class ChecklistSyncCoordinator extends ChangeNotifier {
 
       // Persist local intent before contacting iCloud so offline edits can be
       // merged the next time the account and network are available.
-      await _metadataRepository.save(localEnvelope.toJsonString());
+      final firstRead =
+          freshInstall ||
+          (storedValue != null &&
+              jsonDecode(storedValue)['awaitingFirstRead'] == true);
+      await _metadataRepository.save(
+        localEnvelope.toJsonString(awaitingFirstRead: firstRead),
+      );
 
       _accountStatus = await _cloudStore.accountStatus();
       if (_accountStatus != CloudAccountStatus.available) {
@@ -64,33 +72,47 @@ class ChecklistSyncCoordinator extends ChangeNotifier {
         return currentChecklists;
       }
 
-      final remoteValue = await _cloudStore.fetchLibrary();
-      final remoteEnvelope = remoteValue == null
-          ? null
-          : ChecklistSyncEnvelope.fromJsonString(remoteValue);
-
-      var mergedEnvelope = switch ((remoteEnvelope, storedEnvelope)) {
-        (null, _) => localEnvelope,
-        (final remote?, null) when freshInstall => remote,
-        (final remote?, _) => localEnvelope.merge(remote),
-      };
-
-      if (remoteEnvelope == null ||
-          mergedEnvelope.toJsonString() != remoteEnvelope.toJsonString()) {
-        final saveResult = await _cloudStore.saveLibrary(
-          mergedEnvelope.toJsonString(),
-          expectedPayload: remoteEnvelope?.toJsonString(),
-        );
-        if (!saveResult.saved && saveResult.serverPayload != null) {
-          final latestRemote = ChecklistSyncEnvelope.fromJsonString(
-            saveResult.serverPayload!,
-          );
-          mergedEnvelope = mergedEnvelope.merge(latestRemote);
-          await _cloudStore.saveLibrary(
-            mergedEnvelope.toJsonString(),
-            expectedPayload: latestRemote.toJsonString(),
-          );
+      // A conflicting save can be the first time we see a personal cloud
+      // library. Use the same rules on the retry as on the initial fetch.
+      var expected = await _cloudStore.fetchLibrary();
+      var mergedEnvelope = localEnvelope;
+      for (var attempt = 0; ; attempt++) {
+        if (expected != null) {
+          final remote = ChecklistSyncEnvelope.fromJsonString(expected);
+          final personalized = {
+            for (final entry in remote.checklists)
+              if (!entry.isStarter) entry.id,
+            ...remote.tombstones.keys,
+          };
+          final used = {
+            for (final c in currentChecklists)
+              if (c.run.started ||
+                  c.records.isNotEmpty ||
+                  c.reminders.isNotEmpty)
+                c.id,
+          };
+          mergedEnvelope = ChecklistSyncEnvelope(
+            checklists: localEnvelope.checklists
+                .where(
+                  (entry) =>
+                      !entry.isStarter ||
+                      (!personalized.contains(entry.id) &&
+                          (!firstRead || used.contains(entry.id))),
+                )
+                .toList(),
+            tombstones: localEnvelope.tombstones,
+          ).merge(remote);
         }
+        final payload = mergedEnvelope.toJsonString();
+        if (payload == expected) break;
+        if (attempt == 2) throw StateError('Cloud library changed again.');
+        final result = await _cloudStore.saveLibrary(
+          payload,
+          expectedPayload: expected,
+        );
+        if (result.saved) break;
+        expected = result.serverPayload;
+        if (expected == null) throw StateError('Cloud write failed.');
       }
 
       await _metadataRepository.save(mergedEnvelope.toJsonString());
@@ -159,12 +181,13 @@ class ChecklistSyncEnvelope {
     );
   }
 
-  String toJsonString() {
+  String toJsonString({bool awaitingFirstRead = false}) {
     final orderedChecklists = List<SyncedChecklistDefinition>.from(checklists)
       ..sort(_compareDefinitions);
     final orderedTombstoneIds = tombstones.keys.toList()..sort();
     return jsonEncode(<String, dynamic>{
       'schemaVersion': schemaVersion,
+      if (awaitingFirstRead) 'awaitingFirstRead': true,
       'checklists': [
         for (final checklist in orderedChecklists) checklist.toJson(),
       ],
@@ -344,34 +367,21 @@ class SyncedChecklistDefinition {
       );
     }
 
-    final checkedLabels = <String, int>{};
-    for (final item in local.items) {
-      if (local.run.checkedItemIds.contains(item.id)) {
-        checkedLabels.update(
-          item.label,
-          (count) => count + 1,
-          ifAbsent: () => 1,
-        );
-      }
-    }
-    final nextCheckedIds = <String>{};
-    for (final item in items) {
-      final remaining = checkedLabels[item.label] ?? 0;
-      if (remaining > 0) {
-        nextCheckedIds.add(item.id);
-        checkedLabels[item.label] = remaining - 1;
-      }
-    }
-
-    return local.copyWith(
+    return local.withDefinition(
       title: title,
       actionLabel: actionLabel,
       items: items,
-      run: ChecklistRun(
-        checkedItemIds: nextCheckedIds,
-        updatedAt: local.run.updatedAt,
-        completedAt: local.run.completedAt,
-      ),
+    );
+  }
+
+  bool get isStarter {
+    if (!const {'leave-home', 'send-email', 'send-document'}.contains(id)) {
+      return false;
+    }
+    return AppLocalizations.supportedLocales.any(
+      (locale) => starterChecklists(
+        lookupAppLocalizations(locale),
+      ).any((sample) => matches(sample, position: position)),
     );
   }
 }

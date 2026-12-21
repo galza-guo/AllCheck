@@ -60,6 +60,11 @@ struct WatchLibraryView: View {
           .background(.ultraThinMaterial, in: Capsule())
       }
     }
+    .alert("Review changes on iPhone", isPresented: $store.needsReview) {
+      Button("Done", role: .cancel) {}
+    } message: {
+      Text("The list changed before your Watch synced. Check the affected items again.")
+    }
     .onAppear {
       store.requestRefresh()
     }
@@ -69,9 +74,17 @@ struct WatchLibraryView: View {
     HStack(spacing: 10) {
       progressRing(for: checklist)
 
-      Text(checklist.title)
-        .font(.headline)
-        .lineLimit(2)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(checklist.title)
+          .font(.headline)
+          .lineLimit(2)
+        if checklist.isReady,
+           let date = WatchChecklist.timestampFormatter.date(from: checklist.updatedAt) {
+          Text(date, format: .dateTime.month().day().hour().minute())
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+        }
+      }
     }
     .padding(.vertical, 3)
     .accessibilityElement(children: .combine)

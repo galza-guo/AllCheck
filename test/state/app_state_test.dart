@@ -64,8 +64,8 @@ void main() {
       state.checklists.map((checklist) => checklist.title),
       contains('Send Document'),
     );
-    expect(state.isOnboardingActive, isTrue);
-    expect(state.onboardingStep, OnboardingStep.welcome);
+    expect(state.isOnboardingActive, isFalse);
+    expect(state.onboardingStep, OnboardingStep.complete);
   });
 
   test('localizes starter checklists for Japanese and Korean', () {
@@ -439,7 +439,7 @@ void main() {
   );
 
   test(
-    'updateChecklist preserves checked items that still match by label',
+    'template edits keep the current steps and apply after restart',
     () async {
       final checklist = Checklist(
         id: 'send-document',
@@ -476,19 +476,22 @@ void main() {
         'Formatting checked',
         'Footnotes reviewed',
       ]);
-      expect(updated.run.checkedItemIds, hasLength(1));
-      expect(state.progressFor(checklist.id), closeTo(1 / 3, 0.0001));
+      expect(updated.run.checkedItemIds, hasLength(2));
+      expect(state.progressFor(checklist.id), closeTo(2 / 3, 0.0001));
       expect(
         state.verdictFor(checklist.id, _englishLocalizations),
         'Not ready to send document',
       );
       expect(
-        updated.items
+        updated.runItems
             .where((item) => updated.run.checkedItemIds.contains(item.id))
             .map((item) => item.label)
             .toList(),
-        ['Correct file name'],
+        ['Correct file name', 'Comments removed'],
       );
+      await state.startOver(checklist.id);
+      expect(state.checklistById(checklist.id).checkedCount, 0);
+      expect(state.checklistById(checklist.id).runItems, updated.items);
     },
   );
 
